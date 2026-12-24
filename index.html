@@ -883,8 +883,48 @@
     </div>
   </div>
 
+  <!-- ==================== FIRST OPEN: install step (iPhone browser), then name ==================== -->
+  <div id="viewWelcome" class="hidden fixed inset-0 z-50 overflow-y-auto" style="background-color: var(--bg-base);" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="max-w-md mx-auto px-5 py-10 min-h-full flex flex-col justify-center">
+      <img src="./icons/logo.svg" alt="" class="w-16 h-16 mb-6" />
+      <h1 id="welcomeTitle" class="text-[38px] leading-[1.05] display text-main"></h1>
+      <p id="welcomeSub" class="text-base text-sub mt-2"></p>
+
+      <div id="welcomeInstall" class="hidden mt-6">
+        <ol class="list-decimal pl-5 space-y-3 text-[17px] text-main">
+          <li id="welcomeCopyStep">Copy your invite link with the button below.</li>
+          <li>Tap Share in Safari, then Add to Home Screen.</li>
+          <li>Open RepRival from your Home Screen<span id="welcomePasteStep"> and paste the link when it asks</span>.</li>
+        </ol>
+        <button id="btnWelcomeCopy" type="button" class="w-full min-h-[54px] mt-7 rounded-xl btn-primary text-lg font-bold">Copy invite link</button>
+        <button id="btnWelcomeStay" type="button" class="w-full min-h-[48px] mt-1 text-base font-semibold text-sub">Use it in the browser instead</button>
+      </div>
+
+      <form id="welcomeForm" class="hidden mt-6 space-y-5">
+        <div>
+          <label for="welcomeName" class="block text-[15px] font-semibold text-main mb-1.5">Your name</label>
+          <input id="welcomeName" type="text" maxlength="20" autocomplete="given-name" class="app-input w-full px-4 min-h-[52px] rounded-xl text-lg" />
+        </div>
+        <div id="welcomeInviteRow">
+          <label for="welcomeInvite" class="block text-[15px] font-semibold text-main mb-1.5">Invite link, if you got one</label>
+          <input id="welcomeInvite" type="text" autocapitalize="none" autocomplete="off" placeholder="Paste it here" class="app-input w-full px-4 min-h-[52px] rounded-xl text-base" />
+        </div>
+        <p id="welcomeError" class="hidden text-[15px] font-semibold text-warn" role="alert"></p>
+        <button type="submit" class="w-full min-h-[54px] rounded-xl btn-primary text-lg font-bold">Continue</button>
+        <button id="btnWelcomeBackup" type="button" class="w-full min-h-[44px] text-base font-semibold text-sub">I already have a profile</button>
+      </form>
+
+      <form id="welcomeRestore" class="hidden mt-6 space-y-4">
+        <label for="welcomeCode" class="block text-[15px] font-semibold text-main">Backup code from your other phone</label>
+        <input id="welcomeCode" type="text" autocapitalize="none" autocomplete="off" class="app-input w-full px-4 min-h-[52px] rounded-xl text-base" />
+        <button type="submit" class="w-full min-h-[54px] rounded-xl btn-primary text-lg font-bold">Restore my profile</button>
+        <button id="btnWelcomeBack" type="button" class="w-full min-h-[44px] text-base font-semibold text-sub">Back</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
-  <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 translate-y-[-8px] max-w-[90vw]">
+  <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-all duration-200 translate-y-[-8px] max-w-[90vw]">
     <div id="toastInner" class="app-card px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
       <i data-lucide="check-circle" class="w-4 h-4 text-verified shrink-0"></i>
       <span id="toastMsg" class="text-main">Saved!</span>
@@ -1149,8 +1189,16 @@
         return e && e.refused ? e.message : 'No connection right now. Try again when you are online.';
       }
 
+      function hasName() {
+        return Boolean(state.user.name) && state.user.name !== 'You';
+      }
+
+      // Accounts made before the name step are still called "You", which is confusing on someone else's screen
+      const nameOf = n => (!n || n === 'You' ? 'New player' : n);
+
       function syncCloud(silent) {
-        if (!isSupabaseConfigured()) return Promise.resolve(false);
+        // No online account until there is a name, so just opening a link never leaves a blank one behind
+        if (!isSupabaseConfigured() || !hasName()) return Promise.resolve(false);
         if (syncRunning) { syncAgain = true; return syncRunning; }
         syncRunning = doSync(silent).finally(() => {
           syncRunning = null;
@@ -1173,10 +1221,10 @@
           if (state.user.sets.some(s => !s.isPrivate && !s.synced)) syncAgain = true;
 
           state.groups = data.groups;
-          state.directFriends = data.friends;
+          state.directFriends = data.friends.map(f => Object.assign(f, { name: nameOf(f.name) }));
           state.friendCode = data.friendCode;
           const mine = data.players.find(p => p.id === me);
-          state.cloudPlayers = data.players.filter(p => p.id !== me).map(p => Object.assign(p, { isCloud: true }));
+          state.cloudPlayers = data.players.filter(p => p.id !== me).map(p => Object.assign(p, { isCloud: true, name: nameOf(p.name) }));
           ((mine && mine.sets) || []).forEach(s => {
             if (!state.user.sets.some(x => x.id === s.id) && !state.pendingDeletes.includes(s.id)) {
               state.user.sets.push(Object.assign(s, { synced: true, isPrivate: false }));
@@ -1186,8 +1234,8 @@
 
           const reactions = {};
           const slot = id => reactions[id] || (reactions[id] = { likes: [], comments: [] });
-          data.likes.forEach(l => slot(l.setId).likes.push(l));
-          data.comments.forEach(c => slot(c.setId).comments.push(c));
+          data.likes.forEach(l => slot(l.setId).likes.push(Object.assign(l, { name: nameOf(l.name) })));
+          data.comments.forEach(c => slot(c.setId).comments.push(Object.assign(c, { name: nameOf(c.name) })));
           state.reactions = reactions;
 
           fixActiveGroup();
@@ -1234,6 +1282,7 @@
           await syncCloud(true); // makes sure this player exists online
           const isFriend = invite.type === 'friend';
           const got = await rpc(isFriend ? 'rr_friend' : 'rr_group', { p_action: isFriend ? 'link' : 'join', p_value: invite.code });
+          if (isFriend) got.name = nameOf(got.name);
           state.pendingInvite = null;
           state.activeGroup = isFriend ? 'DIRECT' : got.code;
           if (!isFriend && !state.groups.some(g => g.code === got.code)) state.groups.push(got);
@@ -1373,7 +1422,7 @@
           // Sending no name or colour keeps the ones saved online
           const data = await rpc('rr_sync', { p_id: id, p_secret: secret, p_name: null, p_color: null, p_sets: [], p_deletes: [] });
           const me = data.players.find(p => p.id === id);
-          state.user = { id, secret, name: me.name, color: me.color, sets: [] };
+          state.user = { id, secret, name: me.name === 'Player' ? 'You' : me.name, color: me.color, sets: [] };
           state.pendingDeletes = [];
           saveState();
           if (!hadScores) rpc('rr_delete_me', old).catch(() => {}); // drop the empty starter profile
@@ -2417,7 +2466,7 @@
         });
       }
 
-      const shortName = n => String(n || 'Friend').trim().split(/\s+/)[0];
+      const shortName = n => n === 'New player' ? n : String(n || 'Friend').trim().split(/\s+/)[0];
       const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] || 'th'));
 
       function timeAgo(ts) {
@@ -3100,7 +3149,7 @@
                 <span class="w-6 text-[26px] leading-none display ${place === 1 && row.score > 0 ? 'text-brand' : 'text-dim'}">${row.score > 0 ? place : ''}</span>
                 <span class="w-9 h-9 rounded-lg ${col.bg} ${col.text} font-bold text-sm flex items-center justify-center shrink-0">${esc(getInitials(p.name))}</span>
                 <div class="flex-1 min-w-0">
-                  <div class="text-[17px] font-semibold text-main truncate">${esc(p.name)}${isYou && p.name !== 'You' ? ' <span class="font-normal text-sub">(you)</span>' : ''}</div>
+                  <div class="text-[17px] font-semibold text-main truncate">${esc(p.name)}${isYou ? ' <span class="font-normal text-sub">(you)</span>' : ''}</div>
                   <div class="text-sm text-sub truncate">${trust}</div>
                 </div>
                 <div class="lb-score text-[34px] leading-none display ${row.score > 0 ? 'text-main' : 'text-dim'}">${row.score > 0 ? fmtScore(row.score) : '–'}</div>
@@ -3599,7 +3648,7 @@
         document.getElementById('btnOpenProfile').addEventListener('click', () => {
           document.getElementById('profileModalTitle').textContent = 'Your profile';
           document.getElementById('profileModalSub').textContent = 'Your groups and friends see this name.';
-          document.getElementById('profileNameInput').value = state.user.name === 'You' ? '' : state.user.name;
+          document.getElementById('profileNameInput').value = state.user.name;
           renderColorPicker(state.user.color);
           modalProfile.classList.remove('hidden');
           if (window.lucide) lucide.createIcons();
@@ -3612,7 +3661,8 @@
         });
         document.getElementById('btnSaveProfile').addEventListener('click', () => {
           const nameVal = document.getElementById('profileNameInput').value.trim();
-          state.user.name = nameVal || 'You';
+          if (!nameVal || nameVal.toLowerCase() === 'you') { showToast('Enter your name first.', true); return; }
+          state.user.name = nameVal;
           state.user.color = document.getElementById('colorPicker').dataset.selected || 'orange';
           saveState();
           syncCloud(true);
@@ -3660,29 +3710,91 @@
 
       async function handlePendingInvite() {
         if (!state.pendingInvite) return;
+        if (!hasName()) { showWelcome(); return; }
         const isFriend = state.pendingInvite.type === 'friend';
         const got = await acceptInvite(state.pendingInvite);
         if (!got) return;
         state.activeTab = 'leaderboard';
         renderAll();
-        const msg = isFriend ? `Linked 1-on-1 with ${got.name}!` : `Welcome to ${got.name}!`;
-        if (state.user.name !== 'You') { showToast(msg); return; }
-        document.getElementById('profileModalTitle').textContent = msg;
-        document.getElementById('profileModalSub').textContent = 'Pick your display name so friends recognize you on the leaderboard.';
-        document.getElementById('profileNameInput').value = '';
-        renderColorPicker(state.user.color);
-        document.getElementById('modalProfile').classList.remove('hidden');
+        showToast(isFriend ? `Linked with ${got.name}!` : `Welcome to ${got.name}!`);
+      }
+
+      const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+      // step: 'install' (iPhone browser tab), 'name' or 'restore'
+      function showWelcome(step) {
+        const el = id => document.getElementById(id);
+        if (!step) step = isIos && !navigator.standalone ? 'install' : 'name';
+        const invite = state.pendingInvite;
+        el('viewWelcome').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        el('welcomeInstall').classList.toggle('hidden', step !== 'install');
+        el('welcomeForm').classList.toggle('hidden', step !== 'name');
+        el('welcomeRestore').classList.toggle('hidden', step !== 'restore');
+        el('welcomeTitle').textContent = { install: 'Add RepRival to your Home Screen', name: "What's your name?", restore: 'Welcome back' }[step];
+        el('welcomeSub').textContent = {
+          install: invite ? 'You were invited to race. On iPhone, set it up from the Home Screen so your scores stay in one place.' : 'On iPhone, set it up from the Home Screen so your scores stay in one place.',
+          name: invite ? 'So the people who invited you know who joined.' : 'Your groups and friends see this name.',
+          restore: 'In RepRival on the other phone, open your profile and tap Copy my backup code.'
+        }[step];
+        el('welcomeCopyStep').classList.toggle('hidden', !invite);
+        el('welcomePasteStep').classList.toggle('hidden', !invite);
+        el('btnWelcomeCopy').classList.toggle('hidden', !invite);
+        el('welcomeInviteRow').classList.toggle('hidden', Boolean(invite));
+        el('welcomeError').classList.add('hidden');
+      }
+
+      function closeWelcome() {
+        document.getElementById('viewWelcome').classList.add('hidden');
+        document.body.style.overflow = '';
+        renderAll();
+      }
+
+      function wireWelcome() {
+        const el = id => document.getElementById(id);
+        el('btnWelcomeCopy').addEventListener('click', () => {
+          const v = state.pendingInvite;
+          if (v) copyTextToClipboard(`${location.origin}${location.pathname}#${v.type}=${v.code}`, 'Invite link copied. Now tap Share, then Add to Home Screen.');
+        });
+        el('btnWelcomeStay').addEventListener('click', () => showWelcome('name'));
+        el('btnWelcomeBackup').addEventListener('click', () => showWelcome('restore'));
+        el('btnWelcomeBack').addEventListener('click', () => showWelcome('name'));
+        el('welcomeForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = el('welcomeName').value.trim();
+          if (!name || name.toLowerCase() === 'you') {
+            el('welcomeError').textContent = 'Enter your name to continue.';
+            el('welcomeError').classList.remove('hidden');
+            el('welcomeName').focus();
+            return;
+          }
+          state.user.name = name;
+          if (!state.pendingInvite) state.pendingInvite = parseInvite(el('welcomeInvite').value);
+          saveState();
+          closeWelcome();
+          if (state.pendingInvite) await handlePendingInvite();
+          else syncCloud(true);
+        });
+        el('welcomeRestore').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!await restoreBackup(el('welcomeCode').value)) return;
+          el('welcomeCode').value = '';
+          if (!hasName()) { showWelcome('name'); return; } // an older profile that never got a name
+          closeWelcome();
+          showToast(`Welcome back, ${state.user.name}!`);
+        });
       }
 
       // -------------------- INIT --------------------
       loadState();
       wireEvents();
       wireProfileExtras();
+      wireWelcome();
       document.getElementById('debounceSelect').value = String(state.debounceMs);
-      const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
       if (isIos && !navigator.standalone) document.getElementById('iosHint').classList.remove('hidden');
       saveState();
       renderAll();
+      if (!hasName()) showWelcome();
       (state.pendingInvite ? handlePendingInvite() : syncCloud(true)).then(refreshPush);
       if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => { if (!state.counterOpen) syncCloud(true); });
       window.addEventListener('hashchange', () => { if (readInviteFromUrl()) handlePendingInvite(); });
