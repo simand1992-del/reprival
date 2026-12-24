@@ -18,4 +18,4 @@ key in this repo.
 "Verified" is an honest-effort badge worked out on the phone. It is not proof against someone determined to cheat.
 
 ## Styles
-If you add new Tailwind classes, rebuild `vendor/app.css` with Tailwind 3.4.17.
+If you add new Tailwind classes, rebuild `vendor/app.css` with Tailwind 3.4.17 (font sizes xs = 14px/20px, sm = 15px/21px).
