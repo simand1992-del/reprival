@@ -392,20 +392,10 @@
         <div id="lbList" class="divider-list"></div>
       </div>
 
-      <!-- Demo Rivals Notice & Quick Share -->
-      <div id="demoBanner" class="app-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 text-xs text-sub">
-          <i data-lucide="users" class="w-4 h-4 text-accent shrink-0"></i>
-          <span>Sample friends are shown until your crew joins. Share your <strong class="text-main">Invite Link</strong> anytime.</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btnClearDemo" type="button" class="px-3 py-1.5 rounded-lg btn-secondary text-xs font-semibold transition">
-            Hide Sample Friends
-          </button>
-          <button id="btnRestoreDemo" type="button" class="hidden px-3 py-1.5 rounded-lg btn-secondary text-xs font-semibold transition">
-            Show Sample Friends
-          </button>
-        </div>
+      <!-- Shown while you are the only one on this board -->
+      <div id="inviteHint" class="hidden app-card rounded-2xl p-3.5 flex items-center gap-2.5 text-xs text-sub">
+        <i data-lucide="users" class="w-4 h-4 text-accent shrink-0"></i>
+        <span id="inviteHintText"></span>
       </div>
     </section>
 
@@ -1008,83 +998,6 @@
         return `${m}:${s}`;
       }
 
-      function createDemoFriends() {
-        const now = Date.now();
-        return [
-          {
-            id: 'demo_alex',
-            name: 'Alex M.',
-            color: 'sky',
-            isDemo: true,
-            isDirectFriend: true,
-            groups: [],
-            sets: [
-              { id: 'd1', exercise: 'pushups', variation: 'standard', reps: 42, ts: now - 1 * DAY_MS, verified: true, flagged: false, avgPace: 1.45, mode: 'touch' },
-              { id: 'd2', exercise: 'pushups', variation: 'wide', reps: 35, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: 1.6, mode: 'touch' },
-              { id: 'd3', exercise: 'pushups', variation: 'diamond', reps: 22, ts: now - 11 * DAY_MS, verified: true, flagged: false, avgPace: 1.7, mode: 'touch' },
-              { id: 'd4', exercise: 'plank', variation: '', reps: 115, ts: now - 1.5 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
-              { id: 'd5', exercise: 'squats', variation: '', reps: 55, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: 1.8, mode: 'motion' },
-              { id: 'd6', exercise: 'pullups', variation: 'overhand_wide', reps: 14, ts: now - 4 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' }
-            ]
-          },
-          {
-            id: 'demo_jordan',
-            name: 'Jordan K.',
-            color: 'amber',
-            isDemo: true,
-            isDirectFriend: true,
-            groups: [],
-            sets: [
-              { id: 'd7', exercise: 'pushups', variation: 'standard', reps: 36, ts: now - 0.5 * DAY_MS, verified: true, flagged: false, avgPace: 1.55, mode: 'touch' },
-              { id: 'd8', exercise: 'pushups', variation: 'diamond', reps: 26, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: 1.65, mode: 'touch' },
-              { id: 'd9', exercise: 'plank', variation: '', reps: 140, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
-              { id: 'd10', exercise: 'situps', variation: '', reps: 48, ts: now - 1.5 * DAY_MS, verified: true, flagged: false, avgPace: 1.5, mode: 'motion' },
-              { id: 'd11', exercise: 'pullups', variation: 'underhand_close', reps: 16, ts: now - 3 * DAY_MS, verified: false, flagged: false, avgPace: 2.1, mode: 'pacer' }
-            ]
-          },
-          {
-            id: 'demo_sam',
-            name: 'Sam R.',
-            color: 'rose',
-            isDemo: true,
-            isDirectFriend: true,
-            groups: [],
-            sets: [
-              { id: 'd12', exercise: 'pushups', variation: 'wide', reps: 60, ts: now - 2 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' },
-              { id: 'd13', exercise: 'pushups', variation: 'standard', reps: 24, ts: now - 4 * DAY_MS, verified: true, flagged: false, avgPace: 1.9, mode: 'touch' },
-              { id: 'd14', exercise: 'plank', variation: '', reps: 90, ts: now - 0.8 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
-              { id: 'd15', exercise: 'pullups', variation: 'overhand_standard', reps: 18, ts: now - 1 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' }
-            ]
-          },
-          {
-            id: 'demo_taylor',
-            name: 'Taylor W.',
-            color: 'violet',
-            isDemo: true,
-            isDirectFriend: true,
-            groups: [],
-            sets: [
-              { id: 'd16', exercise: 'pushups', variation: 'standard', reps: 28, ts: now - 1 * DAY_MS, verified: true, flagged: false, avgPace: 1.75, mode: 'touch' },
-              { id: 'd17', exercise: 'plank', variation: '', reps: 75, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
-              { id: 'd18', exercise: 'squats', variation: '', reps: 65, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: 1.7, mode: 'motion' }
-            ]
-          },
-          {
-            id: 'demo_maya',
-            name: 'Maya S.',
-            color: 'emerald',
-            isDemo: true,
-            isDirectFriend: true,
-            groups: [],
-            sets: [
-              { id: 'd19', exercise: 'pushups', variation: 'standard', reps: 31, ts: now - 0.7 * DAY_MS, verified: true, flagged: false, avgPace: 1.65, mode: 'touch' },
-              { id: 'd20', exercise: 'plank', variation: '', reps: 105, ts: now - 1.2 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
-              { id: 'd21', exercise: 'squats', variation: '', reps: 45, ts: now - 2.5 * DAY_MS, verified: false, flagged: false, avgPace: 1.85, mode: 'pacer' }
-            ]
-          }
-        ];
-      }
-
       function randomHex(bytes) {
         return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
       }
@@ -1104,31 +1017,11 @@
         friendCode: '',
         pendingDeletes: [],   // set ids to remove online at the next sync
         pendingInvite: null,  // invite waiting for a connection
-        reactions: {
-          d1: {
-            likes: [{ playerId: 'demo_taylor', name: 'Taylor W.' }, { playerId: 'demo_jordan', name: 'Jordan K.' }],
-            comments: [
-              { id: 'c_demo1', playerId: 'demo_taylor', name: 'Taylor W.', body: '42 in one go?! Beast mode! 💪', ts: Date.now() - 18 * 3600000 }
-            ]
-          },
-          d9: {
-            likes: [{ playerId: 'demo_alex', name: 'Alex M.' }],
-            comments: [
-              { id: 'c_demo2', playerId: 'demo_alex', name: 'Alex M.', body: 'Over 2 minutes is wild 🔥', ts: Date.now() - 12 * 3600000 }
-            ]
-          },
-          d12: {
-            likes: [{ playerId: 'demo_alex', name: 'Alex M.' }],
-            comments: [
-              { id: 'c_demo3', playerId: 'demo_sam', name: 'Sam R.', body: 'Lunch break pump at the office!', ts: Date.now() - 24 * 3600000 }
-            ]
-          }
-        },
+        reactions: {},
         activeCommentTarget: null,
-        friends: createDemoFriends(),
+        friends: [], // added with an offline score code
         cloudPlayers: [],
         cloudConnected: false,
-        showDemoFriends: true,
         soundEnabled: true,
         themeMode: 'dark',
         activeTab: 'workout',
@@ -1247,7 +1140,6 @@
           state.user.sets.sort((a, b) => b.ts - a.ts);
 
           const reactions = {};
-          Object.keys(state.reactions).forEach(k => { if (/^d\d+$/.test(k)) reactions[k] = state.reactions[k]; });
           const slot = id => reactions[id] || (reactions[id] = { likes: [], comments: [] });
           data.likes.forEach(l => slot(l.setId).likes.push(l));
           data.comments.forEach(c => slot(c.setId).comments.push(c));
@@ -1311,7 +1203,7 @@
       }
 
       async function sendReaction(action, setId, body) {
-        if (!isSupabaseConfigured() || /^d\d+$/.test(setId)) return;
+        if (!isSupabaseConfigured()) return;
         try {
           await rpc('rr_react', { p_action: action, p_set: setId, p_body: body || null });
         } catch (e) {
@@ -1424,8 +1316,7 @@
               state.user.color = parsed.user.color || 'orange';
               state.user.sets = Array.isArray(parsed.user.sets) ? parsed.user.sets : [];
             }
-            state.friends = state.friends.concat((saved && parsed.friends || []).filter(f => !f.isDemo));
-            if (typeof parsed.showDemoFriends === 'boolean') state.showDemoFriends = parsed.showDemoFriends;
+            if (saved) state.friends = (parsed.friends || []).filter(f => !f.isDemo);
             if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
             state.themeMode = parsed.themeMode === 'day' ? 'day' : 'dark';
             if (parsed.debounceMs) state.debounceMs = parsed.debounceMs;
@@ -1456,8 +1347,7 @@
             cloudPlayers: state.cloudPlayers,
             activeGroup: state.activeGroup,
             reactions: state.reactions,
-            friends: state.friends.filter(f => !f.isDemo),
-            showDemoFriends: state.showDemoFriends,
+            friends: state.friends,
             soundEnabled: state.soundEnabled,
             debounceMs: state.debounceMs,
             themeMode: state.themeMode
@@ -1561,7 +1451,6 @@
             }
           });
           state.friends.forEach(f => {
-            if (f.isDemo && (!state.showDemoFriends || state.directFriends.length > 0)) return;
             if ((f.isDirectFriend || directIds.has(f.id)) && !seen.has(f.id)) {
               seen.add(f.id);
               list.push(f);
@@ -1578,7 +1467,6 @@
           }
         });
         state.friends.forEach(f => {
-          if (f.isDemo && !state.showDemoFriends) return;
           const inGroup = Array.isArray(f.groups) && f.groups.includes(state.activeGroup);
           if (inGroup && !seen.has(f.id)) {
             seen.add(f.id);
@@ -2220,7 +2108,7 @@
             };
           });
 
-          const existingIdx = state.friends.findIndex(f => f.id === friendId && !f.isDemo);
+          const existingIdx = state.friends.findIndex(f => f.id === friendId);
           const targetGroup = state.activeGroup === 'PRIVATE' ? 'DIRECT' : state.activeGroup;
           state.activeGroup = targetGroup;
           const existingFriend = existingIdx >= 0 ? state.friends[existingIdx] : null;
@@ -2229,7 +2117,6 @@
             id: friendId,
             name: String(data.n).slice(0, 20),
             color: COLORS.some(c => c.id === data.c) ? data.c : 'sky',
-            isDemo: false,
             isDirectFriend: mergedGroups.includes('DIRECT'),
             groups: mergedGroups,
             sets: importedSets
@@ -2960,7 +2847,6 @@
                       <div class="text-sm font-bold text-main flex items-center gap-1.5 truncate">
                         <span>${esc(entry.player.name)}</span>
                         ${isYou ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded badge-brand">YOU</span>' : ''}
-                        ${entry.player.isDemo ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded badge-neutral">Sample</span>' : ''}
                       </div>
                       <div class="mt-0.5">${trustBadge}</div>
                     </div>
@@ -2990,15 +2876,11 @@
           });
         }
 
-        const btnClear = document.getElementById('btnClearDemo');
-        const btnRestore = document.getElementById('btnRestoreDemo');
-        if (state.showDemoFriends) {
-          btnClear.classList.remove('hidden');
-          btnRestore.classList.add('hidden');
-        } else {
-          btnClear.classList.add('hidden');
-          btnRestore.classList.remove('hidden');
-        }
+        const alone = rows.length === 1 && state.activeGroup !== 'PRIVATE';
+        document.getElementById('inviteHint').classList.toggle('hidden', !alone);
+        document.getElementById('inviteHintText').textContent = state.activeGroup === 'DIRECT'
+          ? 'Just you so far. Tap Add Friend to share your link, or + Group to start a group.'
+          : 'Just you so far. Tap Invite to bring people into this group.';
       }
 
       function renderHistoryAndStats() {
@@ -3330,22 +3212,6 @@
           state.lbVerifiedOnly = e.target.checked;
           renderLeaderboard();
           if (window.lucide) lucide.createIcons();
-        });
-
-        document.getElementById('btnClearDemo').addEventListener('click', () => {
-          state.showDemoFriends = false;
-          saveState();
-          renderLeaderboard();
-          if (window.lucide) lucide.createIcons();
-          showToast('Sample friends hidden.');
-        });
-
-        document.getElementById('btnRestoreDemo').addEventListener('click', () => {
-          state.showDemoFriends = true;
-          saveState();
-          renderLeaderboard();
-          if (window.lucide) lucide.createIcons();
-          showToast('Sample friends restored.');
         });
 
         const handleSoundToggle = () => {

@@ -1,5 +1,5 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v2';
+const CACHE = 'reprival-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   './vendor/app.css', './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
 
