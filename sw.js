@@ -1,0 +1,23 @@
+// Bump the version whenever files change.
+const CACHE = 'reprival-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+  './vendor/app.css', './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  // Only tidy RepRival's own caches: other apps on the same github.io address share this storage.
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('reprival-') && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  e.respondWith(fetch(e.request).then((res) => {
+    if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
+    return res;
+  }).catch(async () => (await caches.match(e.request, { ignoreSearch: true }))
+      || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
+});

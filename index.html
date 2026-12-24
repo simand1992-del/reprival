@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0E1726" />
+  <title>RepRival — Bodyweight & Plank Leaderboard</title>
+  <link rel="stylesheet" href="./vendor/app.css" />
+  <script src="./vendor/chart.umd.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
+  <script src="./vendor/confetti.browser.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- PWA_HEAD_HOOK -->
+  <style>
+    :root {
+      /* Endurance Navy — Dark Mode (Default) */
+      --bg-base: #0E1726;
+      --bg-header: rgba(14, 23, 38, 0.92);
+      --bg-card: #162236;
+      --bg-card-hover: #1C2B44;
+      --bg-recessed: #0B1220;
+      --bg-pad-top: #18263D;
+      --bg-pad-bottom: #0E1726;
+      --border-subtle: rgba(148, 175, 212, 0.16);
+      --border-strong: rgba(148, 175, 212, 0.28);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --brand-primary: #FF7B00;
+      --brand-primary-hover: #FF9029;
+      --brand-primary-ink: #0E1726;
+      --brand-primary-soft: rgba(255, 123, 0, 0.16);
+      --brand-accent: #38BDF8;
+      --brand-accent-soft: rgba(56, 189, 248, 0.15);
+      --verified-color: #22C55E;
+      --verified-soft: rgba(34, 197, 94, 0.14);
+      --warn-color: #F59E0B;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger-color: #F43F5E;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.28);
+      --pad-glow: rgba(255, 123, 0, 0.35);
+      --pad-inset: rgba(255, 123, 0, 0.2);
+      --modal-backdrop: rgba(7, 12, 22, 0.84);
+      --chart-grid: rgba(148, 175, 212, 0.12);
+      --chart-tick: #94A3B8;
+    }
+
+    html[data-theme="day"] {
+      /* Endurance Navy — Day Mode */
+      --bg-base: #F5F7FA;
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #F8FAFC;
+      --bg-recessed: #E9EFF6;
+      --bg-pad-top: #FFFFFF;
+      --bg-pad-bottom: #EDF2F8;
+      --border-subtle: #DCE4EE;
+      --border-strong: #C2D0E2;
+      --text-primary: #13233A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --brand-primary: #1D3557;
+      --brand-primary-hover: #274775;
+      --brand-primary-ink: #FFFFFF;
+      --brand-primary-soft: rgba(29, 53, 87, 0.10);
+      --brand-accent: #EA580C;
+      --brand-accent-soft: rgba(234, 88, 12, 0.12);
+      --verified-color: #059669;
+      --verified-soft: rgba(5, 150, 105, 0.12);
+      --warn-color: #D97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --danger-color: #E11D48;
+      --shadow-card: 0 4px 16px rgba(19, 35, 58, 0.06);
+      --pad-glow: rgba(234, 88, 12, 0.30);
+      --pad-inset: rgba(234, 88, 12, 0.14);
+      --modal-backdrop: rgba(19, 35, 58, 0.55);
+      --chart-grid: rgba(19, 35, 58, 0.08);
+      --chart-tick: #475569;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+    }
+
+    .app-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .app-card-hover:hover {
+      background-color: var(--bg-card-hover);
+      border-color: var(--brand-primary);
+    }
+
+    .app-recessed {
+      background-color: var(--bg-recessed);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .app-input {
+      background-color: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .app-input:focus {
+      outline: none;
+      border-color: var(--brand-primary);
+    }
+
+    .btn-primary {
+      background-color: var(--brand-primary);
+      color: var(--brand-primary-ink);
+    }
+    .btn-primary:hover {
+      background-color: var(--brand-primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-recessed);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+    }
+
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+    .text-brand { color: var(--brand-primary); }
+    .text-accent { color: var(--brand-accent); }
+    .text-verified { color: var(--verified-color); }
+    .text-warn { color: var(--warn-color); }
+
+    .badge-brand {
+      background-color: var(--brand-primary-soft);
+      color: var(--brand-primary);
+      border: 1px solid var(--border-subtle);
+    }
+    .badge-accent {
+      background-color: var(--brand-accent-soft);
+      color: var(--brand-accent);
+      border: 1px solid var(--border-subtle);
+    }
+    .badge-verified {
+      background-color: var(--verified-soft);
+      color: var(--verified-color);
+      border: 1px solid var(--border-subtle);
+    }
+    .badge-warn {
+      background-color: var(--warn-soft);
+      color: var(--warn-color);
+      border: 1px solid var(--border-subtle);
+    }
+    .badge-neutral {
+      background-color: var(--bg-recessed);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tap-pad {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(180deg, var(--bg-pad-top) 0%, var(--bg-pad-bottom) 100%);
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .tap-pad:active, .tap-pad.pulsing {
+      transform: scale(0.99);
+      box-shadow: 0 0 0 6px var(--pad-glow), inset 0 0 56px var(--pad-inset);
+      border-color: var(--brand-primary);
+    }
+    .tap-pad.plank-running {
+      border-color: var(--verified-color);
+      box-shadow: 0 0 0 4px var(--verified-soft), inset 0 0 48px var(--verified-soft);
+    }
+    @keyframes rippleOut {
+      0% { transform: scale(0.7); opacity: 0.75; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+    .ripple-ring {
+      animation: rippleOut 0.45s ease-out forwards;
+      border: 4px solid var(--brand-primary);
+    }
+
+    .modal-backdrop {
+      background-color: var(--modal-backdrop);
+      backdrop-filter: blur(6px);
+    }
+
+    .divider-list > * + * {
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    input[type="range"] {
+      accent-color: var(--brand-primary);
+    }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RepRival" />
+</head>
+<body class="pb-24 sm:pb-10">
+
+  <!-- Top Header -->
+  <header class="app-header sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl btn-primary flex items-center justify-center shadow-md shrink-0">
+          <i data-lucide="flame" class="w-4 h-4 stroke-[2.5]"></i>
+        </div>
+        <div class="truncate">
+          <span class="font-extrabold tracking-tight text-main text-base sm:text-lg">RepRival</span>
+          <span id="headerRoomBadge" class="hidden sm:inline-block ml-2 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full badge-accent">3 Groups</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnThemeToggle" type="button" title="Switch Day / Dark Theme" class="p-2 rounded-xl btn-secondary transition flex items-center gap-1.5 text-xs font-semibold">
+          <i id="iconTheme" data-lucide="sun" class="w-4 h-4 text-accent"></i>
+          <span id="labelTheme" class="hidden sm:inline">Day</span>
+        </button>
+        <button id="btnSoundToggle" type="button" title="Toggle Sound" class="p-2 rounded-xl btn-secondary transition">
+          <i id="iconSound" data-lucide="volume-2" class="w-4 h-4 text-sub"></i>
+        </button>
+        <button id="btnOpenShare" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl badge-brand text-xs sm:text-sm font-bold transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Groups &amp; Invite</span>
+        </button>
+        <button id="btnOpenProfile" type="button" class="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl btn-secondary transition">
+          <span id="headerAvatar" class="w-6 h-6 rounded-lg bg-orange-500 text-slate-950 font-bold text-xs flex items-center justify-center">YO</span>
+          <span id="headerName" class="text-xs sm:text-sm font-semibold text-main max-w-[64px] truncate">You</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Bar -->
+    <div class="hidden sm:block" style="border-top: 1px solid var(--border-subtle);">
+      <div class="max-w-4xl mx-auto px-4 flex gap-1 py-1.5">
+        <button data-tab="workout" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+          <i data-lucide="target" class="w-4 h-4"></i> Start Workout
+        </button>
+        <button data-tab="leaderboard" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+          <i data-lucide="trophy" class="w-4 h-4"></i> Leaderboard
+        </button>
+        <button data-tab="history" class="nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> My Stats &amp; Log
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-3.5 sm:px-4 pt-4 sm:pt-6">
+
+    <!-- ==================== VIEW 1: EXERCISE PICKER HUB ==================== -->
+    <section id="view-workout" class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-main tracking-tight">Choose an Exercise</h1>
+          <p class="text-xs sm:text-sm text-sub mt-0.5">Tap any exercise to launch the full-screen counter or plank timer.</p>
+        </div>
+        <span id="cloudStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-neutral">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+          Local Mode
+        </span>
+      </div>
+
+      <!-- iPhone keeps Safari and the Home Screen app separate, so say so up front -->
+      <div id="iosHint" class="hidden app-card rounded-2xl p-4 text-xs text-sub">
+        <strong class="text-main">On iPhone, add it to your Home Screen first.</strong>
+        Tap Share, then Add to Home Screen, and open RepRival from there. The Home Screen app starts fresh, so paste your invite link again under the share button at the top.
+      </div>
+
+      <!-- Exercise Launch Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="exerciseSelector"></div>
+
+      <!-- Quick Personal Snapshot -->
+      <div class="space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-sub">Your Overall Progress</h2>
+        <div class="grid grid-cols-3 gap-2.5" id="workoutQuickStats"></div>
+      </div>
+
+      <!-- Fair-Play Info Card -->
+      <div class="app-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-sub">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="shield-check" class="w-5 h-5 text-verified shrink-0"></i>
+          <div>
+            <div class="font-bold text-main">Anti-Cheat Pace Verification</div>
+            <div class="text-sub mt-0.5">Live sets track rep rhythm (&ge;0.6s/rep) &amp; prevent nose double-taps. Pacer and manual sets are tagged Self-Reported.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="debounceSelect" class="text-sub">Min rep gap:</label>
+          <select id="debounceSelect" class="app-input rounded-lg px-2 py-1 text-xs">
+            <option value="400">0.4s (Fast)</option>
+            <option value="550" selected>0.55s (Standard)</option>
+            <option value="800">0.8s (Strict)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LEADERBOARD ==================== -->
+    <section id="view-leaderboard" class="hidden space-y-4">
+
+      <!-- Multi-Group Privacy Switcher -->
+      <div class="app-card rounded-2xl p-3 sm:p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5 flex-1" id="lbGroupTabs"></div>
+          <button id="btnAddGroupQuick" type="button" class="shrink-0 px-2.5 py-1.5 rounded-xl badge-brand text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Group
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-sub">
+          <span id="lbGroupPrivacyHint" class="flex items-center gap-1.5 truncate">
+            <i data-lucide="lock" class="w-3 h-3 text-accent shrink-0"></i>
+            <span>Only members in this group can see scores here.</span>
+          </span>
+          <button id="btnCopyActiveGroupInvite" type="button" class="shrink-0 text-accent font-semibold hover:underline flex items-center gap-1">
+            <i data-lucide="link" class="w-3 h-3"></i> Invite
+          </button>
+        </div>
+      </div>
+
+      <!-- Timeframe & Filter Controls -->
+      <div class="app-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="app-recessed flex items-center gap-1 p-1 rounded-xl" id="lbPeriodTabs">
+            <button data-period="best" class="lb-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Best One Go</button>
+            <button data-period="week" class="lb-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">This Week</button>
+            <button data-period="month" class="lb-period-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">This Month</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnRefreshCloud" type="button" class="hidden px-2.5 py-1.5 rounded-xl btn-secondary text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync
+            </button>
+            <label class="app-recessed inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-xl">
+              <input id="toggleVerifiedOnly" type="checkbox" class="sr-only peer" />
+              <div class="relative w-8 h-[18px] bg-slate-500/40 rounded-full peer-checked:bg-emerald-500 transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+              <span class="text-xs font-semibold text-main flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-verified"></i> Verified Only
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Exercise Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5" id="lbExerciseFilters"></div>
+
+        <!-- Optional Variation Filter Pills (shown for Push-Ups & Pull-Ups) -->
+        <div class="hidden flex items-center gap-1.5 overflow-x-auto hide-scrollbar pt-1" id="lbVariationFilters" style="border-top: 1px solid var(--border-subtle);"></div>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="lbPodium" class="grid grid-cols-3 gap-2 sm:gap-3 items-end pt-2"></div>
+
+      <!-- Full Ranked List -->
+      <div class="app-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+          <h3 class="text-sm font-bold text-main" id="lbTableTitle">Rankings — Push-Ups (Best One Go)</h3>
+          <span class="text-xs text-sub" id="lbParticipantCount">5 rivals</span>
+        </div>
+        <div id="lbList" class="divider-list"></div>
+      </div>
+
+      <!-- Demo Rivals Notice & Quick Share -->
+      <div id="demoBanner" class="app-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-sub">
+          <i data-lucide="users" class="w-4 h-4 text-accent shrink-0"></i>
+          <span>Sample friends are shown until your crew joins. Share your <strong class="text-main">Invite Link</strong> anytime.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnClearDemo" type="button" class="px-3 py-1.5 rounded-lg btn-secondary text-xs font-semibold transition">
+            Hide Sample Friends
+          </button>
+          <button id="btnRestoreDemo" type="button" class="hidden px-3 py-1.5 rounded-lg btn-secondary text-xs font-semibold transition">
+            Show Sample Friends
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: MY STATS & HISTORY ==================== -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="statsKpiGrid"></div>
+
+      <div class="app-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-main">Your Last 7 Days (Reps)</h3>
+            <p class="text-xs text-sub">Verified vs. self-reported reps</p>
+          </div>
+          <span id="chartWeekTotal" class="text-xs font-bold badge-brand px-2.5 py-1 rounded-full">0 reps</span>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="weeklyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="app-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+          <h3 class="text-sm font-bold text-main">Your Logged Sets</h3>
+          <span id="historyCount" class="text-xs text-sub">0 sets</span>
+        </div>
+        <div id="historyList" class="divider-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 app-header px-3 py-2" style="border-top: 1px solid var(--border-subtle); border-bottom: none;">
+    <div class="grid grid-cols-3 gap-1">
+      <button data-tab="workout" class="nav-tab-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold gap-1 transition">
+        <i data-lucide="target" class="w-5 h-5"></i> Workout
+      </button>
+      <button data-tab="leaderboard" class="nav-tab-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold gap-1 transition">
+        <i data-lucide="trophy" class="w-5 h-5"></i> Leaderboard
+      </button>
+      <button data-tab="history" class="nav-tab-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold gap-1 transition">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i> My Stats
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== FULL-SCREEN DEDICATED COUNTER / TIMER PAGE ==================== -->
+  <div id="view-counter" class="hidden fixed inset-0 z-40 flex flex-col" style="background-color: var(--bg-base);">
+    <!-- Slim Top Bar -->
+    <div class="shrink-0 px-3 sm:px-5 pt-3 pb-2 flex items-center justify-between gap-2 app-header">
+      <button id="btnExitCounter" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl btn-secondary text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+      </button>
+
+      <div class="text-center min-w-0">
+        <div id="counterHeaderTitle" class="text-sm sm:text-base font-black tracking-wide text-main uppercase truncate">PUSH-UPS</div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span id="padTimer" class="font-mono text-xs sm:text-sm text-main app-recessed px-2.5 py-1.5 rounded-xl">00:00</span>
+        <button id="btnCounterTheme" type="button" title="Switch Day / Dark Theme" class="p-2 rounded-xl btn-secondary transition">
+          <i id="iconCounterTheme" data-lucide="sun" class="w-4 h-4 text-accent"></i>
+        </button>
+        <button id="btnCounterSound" type="button" title="Toggle Sound" class="p-2 rounded-xl btn-secondary transition">
+          <i id="iconCounterSound" data-lucide="volume-2" class="w-4 h-4 text-sub"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode Bar + Grip/Stance Variation Strip -->
+    <div class="shrink-0 px-3 sm:px-5 py-2 space-y-2" style="border-bottom: 1px solid var(--border-subtle);">
+      <!-- Rep Exercise 4-Column Mode Bar (hidden for Plank) -->
+      <div class="app-recessed grid grid-cols-4 gap-1 p-1 rounded-xl w-full" id="modeSwitcher">
+        <button data-mode="touch" class="mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
+          <i data-lucide="hand" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
+          <span id="touchModeLabel" class="truncate">Nose Tap</span>
+        </button>
+        <button data-mode="pacer" class="mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
+          <i data-lucide="timer" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
+          <span class="truncate">Pacer</span>
+        </button>
+        <button data-mode="motion" class="mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
+          <span class="truncate">Motion</span>
+        </button>
+        <button data-mode="manual" class="mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
+          <span class="truncate">Manual</span>
+        </button>
+      </div>
+
+      <!-- Variation Picker (Push-Up Stance / Pull-Up Grip) -->
+      <div id="variationBar" class="hidden space-y-1.5"></div>
+
+      <div class="text-[11px] sm:text-xs text-sub text-center truncate" id="setupTipText">
+        Lay phone flat under chest &amp; touch with your nose.
+      </div>
+    </div>
+
+    <!-- CENTER STAGE: ALMOST FULL-SCREEN COUNTER / PLANK TIMER PAD -->
+    <div id="sensorPanel" class="flex-1 min-h-0 flex flex-col p-3 sm:p-4 gap-2.5">
+      <!-- Auto-Pacer Sub-Controls -->
+      <div id="pacerControls" class="hidden shrink-0 app-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+          <span class="text-xs font-semibold text-sub whitespace-nowrap">Tempo:</span>
+          <input id="pacerTempo" type="range" min="1.2" max="4.0" step="0.2" value="2.0" class="flex-1" />
+          <span id="pacerTempoVal" class="text-xs font-mono font-bold text-brand w-14 text-right">2.0s/rep</span>
+        </div>
+        <button id="btnTogglePacer" type="button" class="px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i> Start Pacer
+        </button>
+      </div>
+
+      <!-- Motion Sub-Controls -->
+      <div id="motionControls" class="hidden shrink-0 app-card rounded-2xl px-3.5 py-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-sub flex-1 min-w-[160px]" id="motionStatusText">
+            Tap Enable to use your phone's accelerometer (pocket for squats, chest for sit-ups).
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnFallbackPacer" type="button" class="hidden px-3 py-1.5 rounded-xl badge-accent font-bold text-xs transition">
+              Use Pacer Instead
+            </button>
+            <button id="btnToggleMotion" type="button" class="px-3.5 py-1.5 rounded-xl btn-primary font-bold text-xs transition">
+              Enable Motion
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="h-2 flex-1 rounded-full app-recessed overflow-hidden">
+            <div id="motionBar" class="h-full w-0 transition-all duration-75" style="background-color: var(--brand-primary);"></div>
+          </div>
+          <label for="motionSensitivity" class="text-[11px] text-sub">Sens:</label>
+          <input id="motionSensitivity" type="range" min="1" max="10" value="5" class="w-20" />
+          <span id="motionSensVal" class="text-[11px] font-mono text-main w-4 text-right">5</span>
+        </div>
+      </div>
+
+      <!-- HUGE TAP ZONE (Rep Counter OR Plank Tap-to-Start/Pause Timer) -->
+      <div id="tapPad" role="button" tabindex="0" aria-label="Tap to count rep or toggle timer"
+           class="tap-pad flex-1 min-h-0 relative overflow-hidden rounded-3xl flex flex-col items-center justify-center p-6 text-center cursor-pointer">
+        <div id="rippleContainer" class="pointer-events-none absolute inset-0 flex items-center justify-center"></div>
+
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-between text-xs font-medium pointer-events-none">
+          <span id="padBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full badge-verified">
+            <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background-color: var(--verified-color);"></span>
+            <span id="padBadgeText">Verified Sensor Ready</span>
+          </span>
+          <span id="padMetaRight" class="text-[11px] text-sub">Pace: <strong id="livePace" class="text-main">--</strong></span>
+        </div>
+
+        <div class="relative z-10 pointer-events-none">
+          <div id="padVariationPill" class="hidden mb-2 inline-block px-3 py-1 rounded-full text-xs font-bold badge-accent"></div>
+          <div id="liveCount" class="text-[108px] sm:text-[150px] font-black tracking-tighter text-main tabular-nums leading-none">0</div>
+          <div id="padPrompt" class="mt-4 text-sm sm:text-base font-semibold text-brand">Tap anywhere here with your nose (or press Space)</div>
+        </div>
+
+        <div class="absolute bottom-4 left-4 right-4 flex items-center justify-center text-xs pointer-events-none">
+          <div id="antiCheatStatus" class="flex items-center gap-1.5 text-verified font-semibold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Fair-Play Verified</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MANUAL PANEL -->
+    <div id="manualPanel" class="hidden flex-1 min-h-0 flex items-center justify-center p-4">
+      <div class="app-card rounded-3xl max-w-md w-full p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-main">Self-Reported Set</h2>
+            <p class="text-xs text-sub mt-0.5">Great for pull-ups or sets done away from your phone. Tagged as <span class="text-main font-semibold">Self-Reported</span>.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold badge-neutral shrink-0">Honor System</span>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="manualReps" class="block text-xs font-semibold text-sub mb-1.5">Reps Completed (<span id="manualExName">Push-Ups</span>)</label>
+            <input id="manualReps" type="number" min="1" max="500" placeholder="e.g. 25"
+                   class="app-input w-full px-4 py-4 rounded-2xl text-3xl text-center font-black" />
+          </div>
+          <div>
+            <label for="manualNote" class="block text-xs font-semibold text-sub mb-1.5">Optional Note</label>
+            <input id="manualNote" type="text" maxlength="60" placeholder="Strict chest-to-bar"
+                   class="app-input w-full px-4 py-3 rounded-xl text-sm" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-sub cursor-pointer">
+          <input id="manualShare" type="checkbox" checked class="w-4 h-4" /> Share with my groups &amp; friends
+        </label>
+
+        <button id="btnSaveManual" type="button" class="w-full py-3.5 rounded-2xl btn-primary font-extrabold text-base transition flex items-center justify-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i> Log Self-Reported Set
+        </button>
+      </div>
+    </div>
+
+    <!-- SINGLE PROMINENT BOTTOM "DONE" BAR -->
+    <div id="counterDoneBar" class="shrink-0 px-3 pt-3 pb-10 sm:p-4 app-header" style="border-top: 1px solid var(--border-subtle); border-bottom: none;">
+      <button id="btnDoneCounter" type="button" class="w-full py-4 rounded-2xl btn-primary active:scale-[0.99] font-black text-base sm:text-lg shadow-lg transition flex items-center justify-center gap-2">
+        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+        <span>Done</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REVIEW & ADJUST FINAL COUNT / TIME ==================== -->
+  <div id="modalReviewSet" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-md w-full p-5 sm:p-6 space-y-5 shadow-2xl">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full badge-brand text-xs font-bold uppercase tracking-wider" id="reviewExerciseBadge">Push-Ups</div>
+        <h2 id="reviewModalTitle" class="text-xl font-black text-main pt-1">Check Your Final Count</h2>
+        <p id="reviewModalSubtitle" class="text-xs text-sub">Need to add a missed rep or subtract an accidental double-tap?</p>
+      </div>
+
+      <div class="app-recessed rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btnAdjBigMinus" type="button" class="w-11 h-11 rounded-xl btn-secondary font-bold text-xs transition">-5</button>
+          <button id="btnAdjMinus1" type="button" class="w-12 h-12 rounded-xl btn-secondary font-black text-xl transition">-</button>
+
+          <div class="text-center min-w-[110px]">
+            <div id="reviewFinalCount" class="text-4xl sm:text-5xl font-black text-main tabular-nums leading-none">0</div>
+            <div id="reviewAdjustDelta" class="text-[11px] font-semibold text-sub mt-1">Original count: 0</div>
+          </div>
+
+          <button id="btnAdjPlus1" type="button" class="w-12 h-12 rounded-xl btn-secondary font-black text-xl transition">+</button>
+          <button id="btnAdjBigPlus" type="button" class="w-11 h-11 rounded-xl btn-secondary font-bold text-xs transition">+5</button>
+        </div>
+
+        <div id="reviewTrustNote" class="text-center text-[11px] font-semibold text-verified">
+          Verified Sensor Set
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label for="reviewNoteInput" class="block text-xs font-semibold text-sub mb-1">Optional note</label>
+          <input id="reviewNoteInput" type="text" maxlength="60" placeholder="e.g. strict form, felt strong"
+                 class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm" />
+        </div>
+        <label class="app-recessed flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl cursor-pointer select-none">
+          <div class="flex items-center gap-2 min-w-0">
+            <i id="reviewPrivacyIcon" data-lucide="users" class="w-4 h-4 text-accent shrink-0"></i>
+            <div class="min-w-0">
+              <div id="reviewPrivacyTitle" class="text-xs font-bold text-main">Share with my groups</div>
+              <div id="reviewPrivacySub" class="text-[11px] text-sub truncate">Visible only in groups you joined</div>
+            </div>
+          </div>
+          <div class="relative shrink-0">
+            <input id="toggleShareSet" type="checkbox" checked class="sr-only peer" />
+            <div class="relative w-9 h-5 bg-slate-500/40 rounded-full peer-checked:bg-emerald-500 transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+          </div>
+        </label>
+      </div>
+
+      <div class="space-y-2">
+        <button id="btnConfirmSaveSet" type="button" class="w-full py-3.5 rounded-2xl btn-primary font-black text-sm sm:text-base transition flex items-center justify-center gap-2">
+          <i data-lucide="check" class="w-5 h-5"></i> <span id="btnConfirmSaveLabel">Save Final Count</span>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnResumeCounter" type="button" class="py-2.5 rounded-xl btn-secondary font-semibold text-xs transition">
+            Keep Going
+          </button>
+          <button id="btnDiscardSet" type="button" class="py-2.5 rounded-xl btn-secondary font-semibold text-xs text-sub transition">
+            Discard Set
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GROUPS & INVITE ==================== -->
+  <div id="modalShare" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl badge-brand flex items-center justify-center">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-main">Your Private Groups</h2>
+            <p class="text-[11px] text-sub">Your shared scores show in all your groups. Others only see their own group.</p>
+          </div>
+        </div>
+        <button id="btnCloseShare" type="button" class="p-1.5 rounded-lg text-sub hover:text-main transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- 1-on-1 Private Friend Link -->
+      <div class="app-recessed rounded-2xl p-3.5 space-y-2.5" style="border: 1px solid var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <i data-lucide="user-check" class="w-4 h-4 text-accent"></i>
+            <span class="text-xs font-bold uppercase tracking-wider text-accent">1-on-1 Friend Link</span>
+          </div>
+          <span id="modalCloudBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full badge-neutral">Local Mode</span>
+        </div>
+        <p class="text-[11px] text-sub leading-relaxed">Send this personal link to one person (like a sibling or gym buddy). Once they open it, you see each other’s scores—they never see your other friends or groups.</p>
+        <div class="flex gap-2">
+          <input id="directFriendLinkInput" type="text" readonly class="app-input flex-1 px-3 py-2 rounded-xl text-[11px] font-mono" />
+          <button id="btnCopyDirectFriendLink" type="button" class="px-3.5 py-2 rounded-xl btn-primary font-bold text-xs shrink-0 transition flex items-center gap-1.5">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i> Copy
+          </button>
+        </div>
+        <div id="directFriendsManageList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <span class="text-xs font-bold uppercase tracking-wider text-brand">Active Groups</span>
+      </div>
+
+      <!-- List of user's groups -->
+      <div id="myGroupsList" class="space-y-2"></div>
+
+      <!-- Create or Join Group -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3" style="border-top: 1px solid var(--border-subtle);">
+        <div class="space-y-1.5">
+          <label for="newGroupNameInput" class="block text-xs font-bold text-main">Create New Group</label>
+          <div class="flex gap-1.5">
+            <input id="newGroupNameInput" type="text" maxlength="20" placeholder="e.g. Gym Crew"
+                   class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" />
+            <button id="btnCreateGroup" type="button" class="px-3 py-2 rounded-xl btn-primary font-bold text-xs shrink-0 transition">
+              Create
+            </button>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <label for="joinGroupCodeInput" class="block text-xs font-bold text-main">Join with a Link or Code</label>
+          <div class="flex gap-1.5">
+            <input id="joinGroupCodeInput" type="text" maxlength="300" placeholder="Paste invite link"
+                   class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" />
+            <button id="btnJoinGroup" type="button" class="px-3 py-2 rounded-xl btn-secondary font-bold text-xs shrink-0 transition">
+              Join
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+        <label class="block text-xs font-bold uppercase tracking-wider text-accent">Offline Score Code</label>
+        <div class="flex gap-2">
+          <input id="exportCodeInput" type="text" readonly class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-mono" />
+          <button id="btnCopyCode" type="button" class="px-3.5 py-2 rounded-xl btn-secondary font-bold text-xs shrink-0 transition flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+          </button>
+        </div>
+        <textarea id="importCodeInput" rows="2" placeholder="Paste a friend's RR1: score code here..."
+                  class="app-input w-full px-3 py-2 rounded-xl text-xs font-mono"></textarea>
+        <button id="btnImportCode" type="button" class="w-full py-2.5 rounded-xl btn-secondary font-bold text-xs transition flex items-center justify-center gap-1.5">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Import Friend's Score Code into Current Group
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SCORE CHEERS & COMMENTS ==================== -->
+  <div id="modalComments" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="text-xs font-bold uppercase tracking-wider text-brand" id="commentModalPlayer">Player</div>
+          <h2 class="text-lg font-black text-main truncate" id="commentModalScore">42 Push-Ups</h2>
+          <div class="text-xs text-sub mt-0.5" id="commentModalMeta">Verified · Shoulder-Width</div>
+        </div>
+        <button id="btnCloseComments" type="button" class="p-1.5 rounded-lg text-sub hover:text-main transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Like summary bar -->
+      <div class="app-recessed rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div id="commentLikesText" class="text-xs text-sub truncate">Be the first to send a heart!</div>
+        <button id="btnModalLikeToggle" type="button" class="px-3 py-1.5 rounded-lg btn-secondary text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+          <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+          <span id="btnModalLikeLabel">Heart</span>
+        </button>
+      </div>
+
+      <!-- Comments list -->
+      <div id="commentsList" class="flex-1 overflow-y-auto space-y-2.5 min-h-[110px] max-h-[260px] pr-1"></div>
+
+      <!-- Quick cheer chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar shrink-0" id="quickCheerChips">
+        <button type="button" data-cheer="Crushed it! 🔥" class="quick-cheer-btn shrink-0 px-2.5 py-1 rounded-full btn-secondary text-xs font-semibold transition">🔥 Crushed it!</button>
+        <button type="button" data-cheer="Beast mode! 💪" class="quick-cheer-btn shrink-0 px-2.5 py-1 rounded-full btn-secondary text-xs font-semibold transition">💪 Beast mode!</button>
+        <button type="button" data-cheer="Clean form! 👏" class="quick-cheer-btn shrink-0 px-2.5 py-1 rounded-full btn-secondary text-xs font-semibold transition">👏 Clean form!</button>
+        <button type="button" data-cheer="Coming for #1! 😤" class="quick-cheer-btn shrink-0 px-2.5 py-1 rounded-full btn-secondary text-xs font-semibold transition">😤 Coming for #1!</button>
+      </div>
+
+      <!-- Comment composer -->
+      <div class="flex gap-2 shrink-0">
+        <input id="commentInput" type="text" maxlength="140" placeholder="Leave an encouraging comment..."
+               class="app-input flex-1 px-3.5 py-2.5 rounded-xl text-sm" />
+        <button id="btnPostComment" type="button" class="px-4 py-2.5 rounded-xl btn-primary font-bold text-xs shrink-0 transition">
+          Send
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PROFILE SETTINGS ==================== -->
+  <div id="modalProfile" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="app-card rounded-3xl max-w-sm w-full p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 id="profileModalTitle" class="text-lg font-extrabold text-main">Your Player Profile</h2>
+          <p id="profileModalSub" class="text-xs text-sub mt-0.5">Shown to friends on the shared leaderboard.</p>
+        </div>
+        <button id="btnCloseProfile" type="button" class="p-1.5 rounded-lg text-sub hover:text-main transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="profileNameInput" class="block text-xs font-semibold text-sub mb-1.5">Display Name</label>
+          <input id="profileNameInput" type="text" maxlength="20" placeholder="Your name"
+                 class="app-input w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sub mb-1.5">Badge Color</label>
+          <div class="flex gap-2" id="colorPicker"></div>
+        </div>
+      </div>
+
+      <button id="btnSaveProfile" type="button" class="w-full py-3 rounded-xl btn-primary font-bold text-sm transition">
+        Save Profile
+      </button>
+
+      <div class="space-y-2 pt-4" style="border-top: 1px solid var(--border-subtle);">
+        <div class="text-xs font-bold text-main">Move to another phone</div>
+        <p class="text-[11px] text-sub">Copy your backup code here, then paste it on the other phone. Keep it private: anyone with it can post as you. Private sets stay on this phone.</p>
+        <button id="btnCopyBackup" type="button" class="w-full py-2 rounded-xl btn-secondary font-bold text-xs">Copy my backup code</button>
+        <div class="flex gap-2">
+          <input id="restoreInput" type="text" placeholder="Paste backup code" class="app-input flex-1 min-w-0 px-3 py-2 rounded-xl text-xs" />
+          <button id="btnRestore" type="button" class="px-3 py-2 rounded-xl btn-secondary font-bold text-xs">Restore</button>
+        </div>
+        <button id="btnDeleteMe" type="button" class="w-full py-2 text-xs text-sub underline">Delete my profile and scores</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-200 translate-y-[-8px] max-w-[90vw]">
+    <div id="toastInner" class="app-card px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
+      <i data-lucide="check-circle" class="w-4 h-4 text-verified shrink-0"></i>
+      <span id="toastMsg" class="text-main">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Online scoreboard. The publishable key is meant to be public.
+      const SUPABASE_CONFIG = {
+        url: 'https://ugdqpnyvqdwurzvfmsjc.supabase.co',
+        anonKey: 'sb_publishable_-NJjTFIs9yCI4vmvfhRF4w_1J2HtVdW'
+      };
+
+      const STORAGE_KEY = 'reprival_state_v6';
+      const COLORS = [
+        { id: 'orange', bg: 'bg-orange-500', text: 'text-slate-950' },
+        { id: 'sky', bg: 'bg-sky-500', text: 'text-slate-950' },
+        { id: 'emerald', bg: 'bg-emerald-500', text: 'text-slate-950' },
+        { id: 'amber', bg: 'bg-amber-400', text: 'text-slate-950' },
+        { id: 'rose', bg: 'bg-rose-500', text: 'text-white' },
+        { id: 'violet', bg: 'bg-violet-500', text: 'text-white' }
+      ];
+
+      const EXERCISES = {
+        pushups: {
+          id: 'pushups',
+          name: 'Push-Ups',
+          short: 'Push-Ups',
+          type: 'reps',
+          icon: 'arrow-down-up',
+          defaultMode: 'touch',
+          subtitle: 'Standard, Wide, or Diamond grip',
+          touchLabel: 'Nose Tap',
+          touchTip: 'Lay phone flat under chest & touch with your nose on each rep.',
+          pacerTip: 'Hands-free beep pacer — match the beat and tap Done when you stop.',
+          motionTip: 'Best with Nose Tap, or use accelerometer on a mobile browser.',
+          manualTip: 'Type push-ups done away from your phone (Self-Reported).',
+          minFairPaceSec: 0.6,
+          defaultVariation: 'standard',
+          variations: [
+            { id: 'standard', label: 'Shoulder-Width' },
+            { id: 'wide', label: 'Wide Stance' },
+            { id: 'diamond', label: 'Diamond Grip' }
+          ]
+        },
+        plank: {
+          id: 'plank',
+          name: 'Plank',
+          short: 'Plank',
+          type: 'timer',
+          icon: 'clock',
+          defaultMode: 'timer',
+          subtitle: 'Tap screen to start & stop hold timer',
+          touchLabel: 'Timer',
+          touchTip: 'Tap anywhere on screen to start the hold timer — tap again to pause.',
+          pacerTip: '',
+          motionTip: '',
+          manualTip: '',
+          minFairPaceSec: 0,
+          defaultVariation: '',
+          variations: []
+        },
+        pullups: {
+          id: 'pullups',
+          name: 'Pull-Ups',
+          short: 'Pull-Ups',
+          type: 'reps',
+          icon: 'dumbbell',
+          defaultMode: 'pacer',
+          subtitle: 'Overhand & Underhand (Wide / Std / Close)',
+          touchLabel: 'Spotter',
+          touchTip: 'Have a friend tap each clean chin-over-bar rep.',
+          pacerTip: 'Hands on the bar? Use Pacer to count reps on a steady rhythm.',
+          motionTip: 'Phone in pocket detects vertical motion on mobile browsers.',
+          manualTip: 'Type your strict pull-ups right after finishing your set.',
+          minFairPaceSec: 0.9,
+          defaultVariation: 'overhand_standard',
+          variations: [
+            { id: 'overhand_wide', label: 'Overhand · Wide', group: 'Overhand (Front)', short: 'Wide' },
+            { id: 'overhand_standard', label: 'Overhand · Shoulder', group: 'Overhand (Front)', short: 'Shoulder' },
+            { id: 'overhand_close', label: 'Overhand · Close', group: 'Overhand (Front)', short: 'Close' },
+            { id: 'underhand_wide', label: 'Underhand · Wide', group: 'Underhand (Reverse)', short: 'Wide' },
+            { id: 'underhand_standard', label: 'Underhand · Shoulder', group: 'Underhand (Reverse)', short: 'Shoulder' },
+            { id: 'underhand_close', label: 'Underhand · Close', group: 'Underhand (Reverse)', short: 'Close' }
+          ]
+        },
+        squats: {
+          id: 'squats',
+          name: 'Squats',
+          short: 'Squats',
+          type: 'reps',
+          icon: 'footprints',
+          defaultMode: 'pacer',
+          subtitle: 'Auto-pacer or phone-in-pocket motion',
+          touchLabel: 'Tap Pad',
+          touchTip: 'Place phone on a bench/box or tap each rep manually.',
+          pacerTip: 'Set your squat tempo, hit Start, stay on the beat, and press Done.',
+          motionTip: 'Put phone in front pocket on a mobile browser to auto-count.',
+          manualTip: 'Log squats done without your phone (Self-Reported).',
+          minFairPaceSec: 0.75,
+          defaultVariation: '',
+          variations: []
+        },
+        situps: {
+          id: 'situps',
+          name: 'Sit-Ups',
+          short: 'Sit-Ups',
+          type: 'reps',
+          icon: 'activity',
+          defaultMode: 'touch',
+          subtitle: 'Knee-tap pad, pacer, or chest motion',
+          touchLabel: 'Knee Tap',
+          touchTip: 'Rest phone near your knees and tap at the top of each sit-up.',
+          pacerTip: 'Hands-free tempo pacer counts every sit-up on the beat.',
+          motionTip: 'Hold phone against chest on a mobile browser to auto-count.',
+          manualTip: 'Log sit-ups done away from your phone (Self-Reported).',
+          minFairPaceSec: 0.7,
+          defaultVariation: '',
+          variations: []
+        }
+      };
+
+      const DAY_MS = 86400000;
+
+      // Names, notes and comments come from other people: always escape before putting them in HTML.
+      function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function getVariationLabel(exerciseId, variationId) {
+        const ex = EXERCISES[exerciseId];
+        if (!ex || !variationId || !ex.variations || !ex.variations.length) return '';
+        const found = ex.variations.find(v => v.id === variationId);
+        return found ? found.label : '';
+      }
+
+      function formatSecondsCompact(sec) {
+        const s = Math.max(0, Math.round(sec || 0));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        if (m === 0) return `${rem}s`;
+        return `${m}m ${String(rem).padStart(2, '0')}s`;
+      }
+
+      function formatTimerClock(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function createDemoFriends() {
+        const now = Date.now();
+        return [
+          {
+            id: 'demo_alex',
+            name: 'Alex M.',
+            color: 'sky',
+            isDemo: true,
+            isDirectFriend: true,
+            groups: [],
+            sets: [
+              { id: 'd1', exercise: 'pushups', variation: 'standard', reps: 42, ts: now - 1 * DAY_MS, verified: true, flagged: false, avgPace: 1.45, mode: 'touch' },
+              { id: 'd2', exercise: 'pushups', variation: 'wide', reps: 35, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: 1.6, mode: 'touch' },
+              { id: 'd3', exercise: 'pushups', variation: 'diamond', reps: 22, ts: now - 11 * DAY_MS, verified: true, flagged: false, avgPace: 1.7, mode: 'touch' },
+              { id: 'd4', exercise: 'plank', variation: '', reps: 115, ts: now - 1.5 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
+              { id: 'd5', exercise: 'squats', variation: '', reps: 55, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: 1.8, mode: 'motion' },
+              { id: 'd6', exercise: 'pullups', variation: 'overhand_wide', reps: 14, ts: now - 4 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' }
+            ]
+          },
+          {
+            id: 'demo_jordan',
+            name: 'Jordan K.',
+            color: 'amber',
+            isDemo: true,
+            isDirectFriend: true,
+            groups: [],
+            sets: [
+              { id: 'd7', exercise: 'pushups', variation: 'standard', reps: 36, ts: now - 0.5 * DAY_MS, verified: true, flagged: false, avgPace: 1.55, mode: 'touch' },
+              { id: 'd8', exercise: 'pushups', variation: 'diamond', reps: 26, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: 1.65, mode: 'touch' },
+              { id: 'd9', exercise: 'plank', variation: '', reps: 140, ts: now - 2 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
+              { id: 'd10', exercise: 'situps', variation: '', reps: 48, ts: now - 1.5 * DAY_MS, verified: true, flagged: false, avgPace: 1.5, mode: 'motion' },
+              { id: 'd11', exercise: 'pullups', variation: 'underhand_close', reps: 16, ts: now - 3 * DAY_MS, verified: false, flagged: false, avgPace: 2.1, mode: 'pacer' }
+            ]
+          },
+          {
+            id: 'demo_sam',
+            name: 'Sam R.',
+            color: 'rose',
+            isDemo: true,
+            isDirectFriend: true,
+            groups: [],
+            sets: [
+              { id: 'd12', exercise: 'pushups', variation: 'wide', reps: 60, ts: now - 2 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' },
+              { id: 'd13', exercise: 'pushups', variation: 'standard', reps: 24, ts: now - 4 * DAY_MS, verified: true, flagged: false, avgPace: 1.9, mode: 'touch' },
+              { id: 'd14', exercise: 'plank', variation: '', reps: 90, ts: now - 0.8 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
+              { id: 'd15', exercise: 'pullups', variation: 'overhand_standard', reps: 18, ts: now - 1 * DAY_MS, verified: false, flagged: false, avgPace: null, mode: 'manual' }
+            ]
+          },
+          {
+            id: 'demo_taylor',
+            name: 'Taylor W.',
+            color: 'violet',
+            isDemo: true,
+            isDirectFriend: true,
+            groups: [],
+            sets: [
+              { id: 'd16', exercise: 'pushups', variation: 'standard', reps: 28, ts: now - 1 * DAY_MS, verified: true, flagged: false, avgPace: 1.75, mode: 'touch' },
+              { id: 'd17', exercise: 'plank', variation: '', reps: 75, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
+              { id: 'd18', exercise: 'squats', variation: '', reps: 65, ts: now - 3 * DAY_MS, verified: true, flagged: false, avgPace: 1.7, mode: 'motion' }
+            ]
+          },
+          {
+            id: 'demo_maya',
+            name: 'Maya S.',
+            color: 'emerald',
+            isDemo: true,
+            isDirectFriend: true,
+            groups: [],
+            sets: [
+              { id: 'd19', exercise: 'pushups', variation: 'standard', reps: 31, ts: now - 0.7 * DAY_MS, verified: true, flagged: false, avgPace: 1.65, mode: 'touch' },
+              { id: 'd20', exercise: 'plank', variation: '', reps: 105, ts: now - 1.2 * DAY_MS, verified: true, flagged: false, avgPace: null, mode: 'timer' },
+              { id: 'd21', exercise: 'squats', variation: '', reps: 45, ts: now - 2.5 * DAY_MS, verified: false, flagged: false, avgPace: 1.85, mode: 'pacer' }
+            ]
+          }
+        ];
+      }
+
+      function randomHex(bytes) {
+        return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      // -------------------- STATE --------------------
+      let state = {
+        user: {
+          id: 'p_' + randomHex(12),
+          secret: randomHex(24), // private key for this player, never shown to others
+          name: 'You',
+          color: 'orange',
+          sets: []
+        },
+        groups: [],           // [{ code, name }]
+        activeGroup: 'DIRECT',
+        directFriends: [],    // [{ id, name, color }]
+        friendCode: '',
+        pendingDeletes: [],   // set ids to remove online at the next sync
+        pendingInvite: null,  // invite waiting for a connection
+        reactions: {
+          d1: {
+            likes: [{ playerId: 'demo_taylor', name: 'Taylor W.' }, { playerId: 'demo_jordan', name: 'Jordan K.' }],
+            comments: [
+              { id: 'c_demo1', playerId: 'demo_taylor', name: 'Taylor W.', body: '42 in one go?! Beast mode! 💪', ts: Date.now() - 18 * 3600000 }
+            ]
+          },
+          d9: {
+            likes: [{ playerId: 'demo_alex', name: 'Alex M.' }],
+            comments: [
+              { id: 'c_demo2', playerId: 'demo_alex', name: 'Alex M.', body: 'Over 2 minutes is wild 🔥', ts: Date.now() - 12 * 3600000 }
+            ]
+          },
+          d12: {
+            likes: [{ playerId: 'demo_alex', name: 'Alex M.' }],
+            comments: [
+              { id: 'c_demo3', playerId: 'demo_sam', name: 'Sam R.', body: 'Lunch break pump at the office!', ts: Date.now() - 24 * 3600000 }
+            ]
+          }
+        },
+        activeCommentTarget: null,
+        friends: createDemoFriends(),
+        cloudPlayers: [],
+        cloudConnected: false,
+        showDemoFriends: true,
+        soundEnabled: true,
+        themeMode: 'dark',
+        activeTab: 'workout',
+        counterOpen: false,
+        activeExercise: 'pushups',
+        activeVariation: 'standard',
+        activeMode: 'touch',
+        debounceMs: 550,
+        lbPeriod: 'best',
+        lbExercise: 'pushups',
+        lbVariation: 'all',
+        lbVerifiedOnly: false
+      };
+
+      let session = {
+        reps: 0,
+        timestamps: [],
+        startTime: null,
+        lastRepTime: 0,
+        timerInterval: null,
+        // Plank hold timer state
+        plankRunning: false,
+        plankElapsedMs: 0,
+        plankStartedAt: null,
+        plankInterval: null,
+        plankLastMilestone: 0,
+        // Motion sensor
+        motionActive: false,
+        motionGotEvent: false,
+        motionCheckTimeout: null,
+        motionPeakArmed: true,
+        motionSensitivity: 5,
+        // Pacer
+        pacerActive: false,
+        usedPacer: false,  // any paced rep makes the whole set Self-Reported
+        pacerInterval: null,
+        pacerTempoSec: 2.0,
+        // Review modal
+        reviewAdjustedCount: 0,
+        wakeLock: null
+      };
+
+      let weeklyChartInstance = null;
+      let audioCtx = null;
+      let toastTimeout = null;
+
+      // -------------------- CLOUD SYNC --------------------
+      // The app only ever calls the rr_* database functions. Each one checks this
+      // player's secret key, so nobody can read or change scores outside their groups.
+      let syncRunning = null;
+      let syncAgain = false;
+
+      function isSupabaseConfigured() {
+        return Boolean(SUPABASE_CONFIG.url.startsWith('https://') && SUPABASE_CONFIG.anonKey);
+      }
+
+      function normalizeRoom(raw) {
+        return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+      }
+
+      async function rpc(fn, args) {
+        const res = await fetch(`${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+          method: 'POST',
+          headers: { 'apikey': SUPABASE_CONFIG.anonKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ p_id: state.user.id, p_secret: state.user.secret }, args))
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          const err = new Error((data && data.message) || 'Server error');
+          // P0001 = a refusal written by our own functions, so the message is safe to show
+          err.refused = Boolean(data && data.code === 'P0001');
+          throw err;
+        }
+        return data;
+      }
+
+      function errorText(e) {
+        return e && e.refused ? e.message : 'No connection right now. Try again when you are online.';
+      }
+
+      function syncCloud(silent) {
+        if (!isSupabaseConfigured()) return Promise.resolve(false);
+        if (syncRunning) { syncAgain = true; return syncRunning; }
+        syncRunning = doSync(silent).finally(() => {
+          syncRunning = null;
+          if (syncAgain) { syncAgain = false; syncCloud(true); }
+        });
+        return syncRunning;
+      }
+
+      async function doSync(silent) {
+        const outgoing = state.user.sets.filter(s => !s.isPrivate && !s.synced).slice(0, 100);
+        const deletes = state.pendingDeletes.slice(0, 200);
+        const me = state.user.id;
+        try {
+          const data = await rpc('rr_sync', {
+            p_name: state.user.name, p_color: state.user.color, p_sets: outgoing, p_deletes: deletes
+          });
+          if (state.user.id !== me) return false; // profile was restored while this was in flight
+          outgoing.forEach(s => { if (!s.isPrivate) s.synced = true; });
+          state.pendingDeletes = state.pendingDeletes.filter(id => !deletes.includes(id));
+          if (state.user.sets.some(s => !s.isPrivate && !s.synced)) syncAgain = true;
+
+          state.groups = data.groups;
+          state.directFriends = data.friends;
+          state.friendCode = data.friendCode;
+          const mine = data.players.find(p => p.id === me);
+          state.cloudPlayers = data.players.filter(p => p.id !== me).map(p => Object.assign(p, { isCloud: true }));
+          ((mine && mine.sets) || []).forEach(s => {
+            if (!state.user.sets.some(x => x.id === s.id) && !state.pendingDeletes.includes(s.id)) {
+              state.user.sets.push(Object.assign(s, { synced: true, isPrivate: false }));
+            }
+          });
+          state.user.sets.sort((a, b) => b.ts - a.ts);
+
+          const reactions = {};
+          Object.keys(state.reactions).forEach(k => { if (/^d\d+$/.test(k)) reactions[k] = state.reactions[k]; });
+          const slot = id => reactions[id] || (reactions[id] = { likes: [], comments: [] });
+          data.likes.forEach(l => slot(l.setId).likes.push(l));
+          data.comments.forEach(c => slot(c.setId).comments.push(c));
+          state.reactions = reactions;
+
+          fixActiveGroup();
+          state.cloudConnected = true;
+          saveState();
+          renderAll();
+          if (state.activeCommentTarget) renderCommentsModal();
+          if (!document.getElementById('modalShare').classList.contains('hidden')) renderGroupsModal();
+          if (!silent) showToast('Scores are up to date.');
+          return true;
+        } catch (e) {
+          state.cloudConnected = false;
+          renderHeader();
+          if (!silent) showToast(errorText(e) + ' Your sets are saved on this phone.', true);
+          return false;
+        }
+      }
+
+      function fixActiveGroup() {
+        if (state.activeGroup === 'PRIVATE' || state.activeGroup === 'DIRECT') return;
+        if (!state.groups.some(g => g.code === state.activeGroup)) {
+          state.activeGroup = state.groups[0] ? state.groups[0].code : 'DIRECT';
+        }
+      }
+
+      // Accepts a full invite link, "join=CODE" / "friend=CODE", or a bare code.
+      function parseInvite(raw) {
+        const text = String(raw || '').trim();
+        const m = text.match(/(join|friend)=([A-Za-z0-9]+)/);
+        if (m) return { type: m[1], code: normalizeRoom(m[2]) };
+        const code = normalizeRoom(text);
+        if (!code) return null;
+        return { type: code.length === 13 && code[0] === 'F' ? 'friend' : 'join', code };
+      }
+
+      async function acceptInvite(invite) {
+        if (!isSupabaseConfigured()) {
+          showToast('The online scoreboard is not connected yet.', true);
+          return null;
+        }
+        try {
+          await syncCloud(true); // makes sure this player exists online
+          const isFriend = invite.type === 'friend';
+          const got = await rpc(isFriend ? 'rr_friend' : 'rr_group', { p_action: isFriend ? 'link' : 'join', p_value: invite.code });
+          state.pendingInvite = null;
+          state.activeGroup = isFriend ? 'DIRECT' : got.code;
+          if (!isFriend && !state.groups.some(g => g.code === got.code)) state.groups.push(got);
+          saveState();
+          await syncCloud(true);
+          renderAll();
+          return got;
+        } catch (e) {
+          if (e.refused && e.message !== 'Not signed in') state.pendingInvite = null;
+          saveState();
+          showToast(errorText(e), true);
+          return null;
+        }
+      }
+
+      async function sendReaction(action, setId, body) {
+        if (!isSupabaseConfigured() || /^d\d+$/.test(setId)) return;
+        try {
+          await rpc('rr_react', { p_action: action, p_set: setId, p_body: body || null });
+        } catch (e) {
+          showToast(errorText(e), true);
+        }
+        syncCloud(true);
+      }
+
+      // Moves this profile to another phone, or from Safari into the Home Screen app.
+      function getBackupCode() {
+        return 'RRB:' + btoa(JSON.stringify([state.user.id, state.user.secret]));
+      }
+
+      async function restoreBackup(raw) {
+        let id, secret;
+        try {
+          [id, secret] = JSON.parse(atob(String(raw).trim().replace(/^RRB:/, '')));
+          if (typeof id !== 'string' || typeof secret !== 'string' || secret.length < 32) throw new Error();
+        } catch (e) {
+          showToast('That is not a valid backup code.', true);
+          return false;
+        }
+        if (id === state.user.id) { showToast('This profile is already on this phone.'); return false; }
+        try {
+          const old = { p_id: state.user.id, p_secret: state.user.secret };
+          const hadScores = state.user.sets.length > 0;
+          // Sending no name or colour keeps the ones saved online
+          const data = await rpc('rr_sync', { p_id: id, p_secret: secret, p_name: null, p_color: null, p_sets: [], p_deletes: [] });
+          const me = data.players.find(p => p.id === id);
+          state.user = { id, secret, name: me.name, color: me.color, sets: [] };
+          state.pendingDeletes = [];
+          saveState();
+          if (!hadScores) rpc('rr_delete_me', old).catch(() => {}); // drop the empty starter profile
+          await syncCloud(true);
+          return true;
+        } catch (e) {
+          showToast(errorText(e), true);
+          return false;
+        }
+      }
+
+      // -------------------- SCREEN WAKE LOCK --------------------
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !session.wakeLock) {
+            session.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (e) {}
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (session.wakeLock) {
+            session.wakeLock.release();
+            session.wakeLock = null;
+          }
+        } catch (e) {}
+      }
+
+      // -------------------- THEME HANDLING --------------------
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.themeMode);
+        const isDay = state.themeMode === 'day';
+        const iconName = isDay ? 'moon' : 'sun';
+        document.getElementById('iconTheme').setAttribute('data-lucide', iconName);
+        document.getElementById('iconCounterTheme').setAttribute('data-lucide', iconName);
+        document.getElementById('labelTheme').textContent = isDay ? 'Dark' : 'Day';
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute('content', isDay ? '#F5F7FA' : '#0E1726');
+        if (state.activeTab === 'history') {
+          renderHistoryAndStats();
+        }
+      }
+
+      function toggleTheme() {
+        state.themeMode = state.themeMode === 'dark' ? 'day' : 'dark';
+        saveState();
+        applyTheme();
+        if (window.lucide) lucide.createIcons();
+        showToast(state.themeMode === 'day' ? 'Switched to Day mode' : 'Switched to Dark mode');
+      }
+
+      // -------------------- STORAGE & URL GROUP JOIN --------------------
+      function getGroupName(code) {
+        if (code === 'PRIVATE') return 'Private (Only Me)';
+        if (code === 'DIRECT') return '1-on-1 Friends';
+        const found = state.groups.find(g => g.code === code);
+        return found ? found.name : code;
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          const old = saved ? null : (localStorage.getItem('reprival_state_v5') || localStorage.getItem('reprival_state_v4'));
+          const parsed = JSON.parse(saved || old || 'null');
+          if (parsed && parsed.user) {
+            if (saved) {
+              state.user = parsed.user;
+              state.groups = parsed.groups || [];
+              state.directFriends = parsed.directFriends || [];
+              state.friendCode = parsed.friendCode || '';
+              state.pendingDeletes = parsed.pendingDeletes || [];
+              state.pendingInvite = parsed.pendingInvite || null;
+              state.cloudPlayers = parsed.cloudPlayers || [];
+              state.activeGroup = parsed.activeGroup || 'DIRECT';
+              Object.assign(state.reactions, parsed.reactions || {});
+            } else {
+              // Older test versions: keep the name, colour and logged sets
+              state.user.name = parsed.user.name || 'You';
+              state.user.color = parsed.user.color || 'orange';
+              state.user.sets = Array.isArray(parsed.user.sets) ? parsed.user.sets : [];
+            }
+            state.friends = state.friends.concat((saved && parsed.friends || []).filter(f => !f.isDemo));
+            if (typeof parsed.showDemoFriends === 'boolean') state.showDemoFriends = parsed.showDemoFriends;
+            if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
+            state.themeMode = parsed.themeMode === 'day' ? 'day' : 'dark';
+            if (parsed.debounceMs) state.debounceMs = parsed.debounceMs;
+          }
+        } catch (e) {}
+        fixActiveGroup();
+        readInviteFromUrl();
+      }
+
+      function readInviteFromUrl() {
+        if (!/(join|friend)=/.test(location.hash)) return false;
+        state.pendingInvite = parseInvite(location.hash);
+        // Take the invite out of the address so a refresh doesn't re-join a group you left
+        history.replaceState(null, '', location.pathname);
+        saveState();
+        return Boolean(state.pendingInvite);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            user: state.user,
+            groups: state.groups,
+            directFriends: state.directFriends,
+            friendCode: state.friendCode,
+            pendingDeletes: state.pendingDeletes,
+            pendingInvite: state.pendingInvite,
+            cloudPlayers: state.cloudPlayers,
+            activeGroup: state.activeGroup,
+            reactions: state.reactions,
+            friends: state.friends.filter(f => !f.isDemo),
+            showDemoFriends: state.showDemoFriends,
+            soundEnabled: state.soundEnabled,
+            debounceMs: state.debounceMs,
+            themeMode: state.themeMode
+          }));
+        } catch (e) {}
+      }
+
+      // -------------------- AUDIO FEEDBACK --------------------
+      function playTone(freq, duration, type) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+      }
+
+      function playRepBeep(count) {
+        const base = count % 10 === 0 ? 880 : (count % 5 === 0 ? 660 : 520);
+        playTone(base, 0.09, 'triangle');
+      }
+
+      function playSuccessChord() {
+        playTone(523.25, 0.14, 'sine');
+        setTimeout(() => playTone(659.25, 0.14, 'sine'), 80);
+        setTimeout(() => playTone(783.99, 0.22, 'sine'), 160);
+      }
+
+      // -------------------- HELPERS --------------------
+      function getInitials(name) {
+        const parts = (name || 'U').trim().split(/\s+/);
+        return parts.length > 1
+          ? (parts[0][0] + parts[1][0]).toUpperCase()
+          : (parts[0].slice(0, 2)).toUpperCase();
+      }
+
+      function getColorObj(colorId) {
+        return COLORS.find(c => c.id === colorId) || COLORS[0];
+      }
+
+      function showToast(msg, isError) {
+        const toast = document.getElementById('toast');
+        const inner = document.getElementById('toastInner');
+        const text = document.getElementById('toastMsg');
+        text.textContent = msg;
+        inner.style.borderColor = isError ? 'var(--danger-color)' : 'var(--brand-primary)';
+        toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-[-8px]');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function getInviteUrl(g) {
+        return `${location.origin}${location.pathname}#join=${g.code}`;
+      }
+
+      function getDirectFriendUrl() {
+        return state.friendCode ? `${location.origin}${location.pathname}#friend=${state.friendCode}` : '';
+      }
+
+      function copyFriendLink() {
+        const url = getDirectFriendUrl();
+        if (url) copyTextToClipboard(url, '1-on-1 Friend link copied! Send it to one person.');
+        else showToast('Your friend link needs a connection. Try again when you are online.', true);
+      }
+
+      function getActivePlayers() {
+        if (state.activeGroup === 'PRIVATE') {
+          return [state.user];
+        }
+        const userShared = Object.assign({}, state.user, {
+          sets: (state.user.sets || []).filter(s => !s.isPrivate)
+        });
+        const list = [userShared];
+        const seen = new Set([state.user.id]);
+
+        if (state.activeGroup === 'DIRECT') {
+          const directIds = new Set(state.directFriends.map(d => d.id));
+          state.cloudPlayers.forEach(p => {
+            if ((p.isDirectFriend || directIds.has(p.id)) && !seen.has(p.id)) {
+              seen.add(p.id);
+              list.push(p);
+            }
+          });
+          state.friends.forEach(f => {
+            if (f.isDemo && (!state.showDemoFriends || state.directFriends.length > 0)) return;
+            if ((f.isDirectFriend || directIds.has(f.id)) && !seen.has(f.id)) {
+              seen.add(f.id);
+              list.push(f);
+            }
+          });
+          return list;
+        }
+
+        state.cloudPlayers.forEach(p => {
+          const inGroup = Array.isArray(p.groups) && p.groups.includes(state.activeGroup);
+          if (inGroup && !seen.has(p.id)) {
+            seen.add(p.id);
+            list.push(p);
+          }
+        });
+        state.friends.forEach(f => {
+          if (f.isDemo && !state.showDemoFriends) return;
+          const inGroup = Array.isArray(f.groups) && f.groups.includes(state.activeGroup);
+          if (inGroup && !seen.has(f.id)) {
+            seen.add(f.id);
+            list.push(f);
+          }
+        });
+        return list;
+      }
+
+      function computePlayerMetric(player, exerciseFilter, period, verifiedOnly, variationFilter) {
+        const now = Date.now();
+        const cutoff = period === 'week' ? now - 7 * DAY_MS : (period === 'month' ? now - 30 * DAY_MS : 0);
+
+        const filtered = (player.sets || []).filter(s => {
+          if (exerciseFilter === 'all') {
+            // Keep All Exercises focused on rep-based exercises so plank seconds don't mix with reps
+            if (s.exercise === 'plank') return false;
+          } else {
+            if (s.exercise !== exerciseFilter) return false;
+            if (variationFilter && variationFilter !== 'all' && (s.variation || '') !== variationFilter) return false;
+          }
+          if (verifiedOnly && (!s.verified || s.flagged)) return false;
+          if (period !== 'best' && s.ts < cutoff) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          return { score: 0, setsCount: 0, verifiedCount: 0, flaggedCount: 0, bestSet: null };
+        }
+
+        const verifiedCount = filtered.filter(s => s.verified && !s.flagged).length;
+        const flaggedCount = filtered.filter(s => s.flagged).length;
+
+        if (period === 'best') {
+          let best = filtered[0];
+          for (const s of filtered) {
+            if (s.reps > best.reps) best = s;
+          }
+          return {
+            score: best.reps,
+            setsCount: filtered.length,
+            verifiedCount,
+            flaggedCount,
+            bestSet: best
+          };
+        } else {
+          const total = filtered.reduce((acc, s) => acc + s.reps, 0);
+          const sortedByRecent = filtered.slice().sort((a, b) => b.ts - a.ts);
+          return {
+            score: total,
+            setsCount: filtered.length,
+            verifiedCount,
+            flaggedCount,
+            bestSet: sortedByRecent[0] || null
+          };
+        }
+      }
+
+      // -------------------- COUNTER PAGE OPEN / CLOSE --------------------
+      function openCounterPage(exerciseId) {
+        resetSession();
+        state.activeExercise = exerciseId;
+        const ex = EXERCISES[exerciseId];
+        state.activeVariation = ex.defaultVariation || '';
+        state.activeMode = ex.type === 'timer' ? 'timer' : (ex.defaultMode || 'touch');
+        state.counterOpen = true;
+        document.getElementById('view-counter').classList.remove('hidden');
+        requestWakeLock();
+        renderCounterPage();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeCounterPage() {
+        stopPacer();
+        stopMotionSensor();
+        stopPlankTimer();
+        releaseWakeLock();
+        resetSession();
+        state.counterOpen = false;
+        document.getElementById('view-counter').classList.add('hidden');
+        document.getElementById('modalReviewSet').classList.add('hidden');
+        renderAll();
+      }
+
+      // -------------------- PLANK HOLD TIMER LOGIC --------------------
+      function getCurrentPlankMs() {
+        if (session.plankRunning && session.plankStartedAt) {
+          return session.plankElapsedMs + (Date.now() - session.plankStartedAt);
+        }
+        return session.plankElapsedMs;
+      }
+
+      function togglePlankTimer() {
+        const pad = document.getElementById('tapPad');
+        if (session.plankRunning) {
+          // Pause timer
+          session.plankElapsedMs = getCurrentPlankMs();
+          session.plankStartedAt = null;
+          session.plankRunning = false;
+          clearInterval(session.plankInterval);
+          session.plankInterval = null;
+          pad.classList.remove('plank-running');
+          playTone(392, 0.12, 'sine');
+          updatePlankUI();
+        } else {
+          // Start / Resume timer
+          session.plankRunning = true;
+          session.plankStartedAt = Date.now();
+          pad.classList.add('plank-running');
+          playTone(660, 0.12, 'triangle');
+          triggerRipple();
+          if (navigator.vibrate) {
+            try { navigator.vibrate(35); } catch (e) {}
+          }
+          clearInterval(session.plankInterval);
+          session.plankInterval = setInterval(() => {
+            const ms = getCurrentPlankMs();
+            const sec = Math.floor(ms / 1000);
+            if (sec > 0 && sec % 30 === 0 && sec !== session.plankLastMilestone) {
+              session.plankLastMilestone = sec;
+              playTone(880, 0.12, 'sine');
+            }
+            updatePlankUI();
+          }, 100);
+          updatePlankUI();
+        }
+      }
+
+      function stopPlankTimer() {
+        if (session.plankRunning) {
+          session.plankElapsedMs = getCurrentPlankMs();
+          session.plankStartedAt = null;
+          session.plankRunning = false;
+        }
+        clearInterval(session.plankInterval);
+        session.plankInterval = null;
+        const pad = document.getElementById('tapPad');
+        if (pad) pad.classList.remove('plank-running');
+      }
+
+      function updatePlankUI() {
+        const ms = getCurrentPlankMs();
+        const clock = formatTimerClock(ms);
+        const tenths = Math.floor((ms % 1000) / 100);
+        document.getElementById('liveCount').textContent = `${clock}.${tenths}`;
+        document.getElementById('padTimer').textContent = clock;
+
+        const promptEl = document.getElementById('padPrompt');
+        const badgeText = document.getElementById('padBadgeText');
+        if (session.plankRunning) {
+          promptEl.textContent = 'Holding... Tap anywhere on screen to pause';
+          badgeText.textContent = 'Timer Running';
+        } else if (ms > 0) {
+          promptEl.textContent = 'Paused — Tap screen to resume, or press Done below';
+          badgeText.textContent = 'Timer Paused';
+        } else {
+          promptEl.textContent = 'Tap anywhere on screen to start plank timer';
+          badgeText.textContent = 'Hold Timer Ready';
+        }
+      }
+
+      // -------------------- REP SESSION LOGIC --------------------
+      function startTimerIfNeeded() {
+        if (!session.startTime) {
+          session.startTime = Date.now();
+        }
+        if (!session.timerInterval) {
+          session.timerInterval = setInterval(() => {
+            if (session.startTime) {
+              document.getElementById('padTimer').textContent = formatTimerClock(Date.now() - session.startTime);
+            }
+          }, 250);
+        }
+      }
+
+      function evaluatePaceIntegrity() {
+        if (EXERCISES[state.activeExercise].type === 'timer') {
+          return { avgPace: null, flagged: false };
+        }
+        if (session.timestamps.length < 3) {
+          return { avgPace: null, flagged: false };
+        }
+        const elapsedSec = (session.timestamps[session.timestamps.length - 1] - session.timestamps[0]) / 1000;
+        const intervals = session.timestamps.length - 1;
+        const avgPace = elapsedSec / intervals;
+        const minFair = EXERCISES[state.activeExercise].minFairPaceSec;
+        return {
+          avgPace: avgPace,
+          flagged: avgPace < minFair
+        };
+      }
+
+      function triggerRipple() {
+        const container = document.getElementById('rippleContainer');
+        if (!container) return;
+        const ring = document.createElement('div');
+        ring.className = 'ripple-ring absolute w-48 h-48 rounded-full';
+        container.appendChild(ring);
+        setTimeout(() => ring.remove(), 460);
+
+        const pad = document.getElementById('tapPad');
+        pad.classList.add('pulsing');
+        setTimeout(() => pad.classList.remove('pulsing'), 110);
+      }
+
+      function registerRep(bypassDebounce) {
+        const now = Date.now();
+        if (!bypassDebounce && now - session.lastRepTime < state.debounceMs) {
+          return;
+        }
+        session.lastRepTime = now;
+        startTimerIfNeeded();
+        session.reps += 1;
+        session.timestamps.push(now);
+
+        playRepBeep(session.reps);
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (e) {}
+        }
+        triggerRipple();
+        updateLiveReadout();
+      }
+
+      function resetSession() {
+        if (session.timerInterval) {
+          clearInterval(session.timerInterval);
+          session.timerInterval = null;
+        }
+        stopPacer();
+        stopPlankTimer();
+        session.reps = 0;
+        session.usedPacer = false;
+        session.timestamps = [];
+        session.startTime = null;
+        session.lastRepTime = 0;
+        session.plankElapsedMs = 0;
+        session.plankLastMilestone = 0;
+        const timerEl = document.getElementById('padTimer');
+        if (timerEl) timerEl.textContent = '00:00';
+        updateLiveReadout();
+      }
+
+      function updateLiveReadout() {
+        const ex = EXERCISES[state.activeExercise];
+        const countEl = document.getElementById('liveCount');
+        if (ex && ex.type === 'timer') {
+          if (countEl) {
+            countEl.className = 'text-[76px] sm:text-[120px] font-black tracking-tight text-main tabular-nums leading-none';
+          }
+          updatePlankUI();
+          return;
+        }
+
+        if (countEl) {
+          countEl.className = 'text-[112px] sm:text-[152px] font-black tracking-tighter text-main tabular-nums leading-none';
+          countEl.textContent = String(session.reps);
+        }
+
+        const { avgPace, flagged } = evaluatePaceIntegrity();
+        const paceEl = document.getElementById('livePace');
+        const statusEl = document.getElementById('antiCheatStatus');
+        if (!paceEl || !statusEl) return;
+
+        if (avgPace === null) {
+          paceEl.textContent = session.reps > 0 ? 'measuring...' : '--';
+          statusEl.className = 'flex items-center gap-1.5 text-verified font-semibold';
+          statusEl.innerHTML = '<i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Fair-Play Verified</span>';
+        } else {
+          paceEl.textContent = `${avgPace.toFixed(2)}s / rep`;
+          if (flagged) {
+            statusEl.className = 'flex items-center gap-1.5 text-warn font-semibold';
+            statusEl.innerHTML = '<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>Too Fast — Pace Flagged</span>';
+          } else {
+            statusEl.className = 'flex items-center gap-1.5 text-verified font-semibold';
+            statusEl.innerHTML = '<i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Fair-Play Verified</span>';
+          }
+        }
+        if (session.usedPacer || state.activeMode === 'pacer') {
+          statusEl.className = 'flex items-center gap-1.5 text-sub font-semibold';
+          statusEl.innerHTML = '<span>Self-Reported</span>';
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // -------------------- AUTO-PACER MODE --------------------
+      function stopPacer() {
+        if (session.pacerInterval) {
+          clearInterval(session.pacerInterval);
+          session.pacerInterval = null;
+        }
+        session.pacerActive = false;
+        const btn = document.getElementById('btnTogglePacer');
+        if (btn) {
+          btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start Pacer';
+          btn.className = 'px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5';
+        }
+      }
+
+      function togglePacer() {
+        if (session.pacerActive) {
+          stopPacer();
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        session.pacerActive = true;
+        const btn = document.getElementById('btnTogglePacer');
+        btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause Pacer';
+        btn.className = 'px-4 py-2 rounded-xl badge-warn font-bold text-xs transition flex items-center gap-1.5';
+        if (window.lucide) lucide.createIcons();
+
+        const ms = Math.round(session.pacerTempoSec * 1000);
+        playTone(440, 0.08, 'sine');
+        session.pacerInterval = setInterval(() => {
+          if (!session.pacerActive) return;
+          session.usedPacer = true;
+          registerRep(true);
+        }, ms);
+      }
+
+      // -------------------- MOTION SENSOR --------------------
+      function handleDeviceMotion(event) {
+        if (!session.motionActive || state.activeMode !== 'motion') return;
+        const acc = event.accelerationIncludingGravity || event.acceleration;
+        if (!acc || (acc.x === null && acc.y === null && acc.z === null)) return;
+
+        if (!session.motionGotEvent) {
+          session.motionGotEvent = true;
+          clearTimeout(session.motionCheckTimeout);
+          document.getElementById('motionStatusText').textContent = 'Live sensor active! Do reps with phone in pocket or on chest.';
+          document.getElementById('btnFallbackPacer').classList.add('hidden');
+        }
+
+        const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+        const delta = Math.abs(mag - 9.81);
+        const pct = Math.min(100, Math.round((delta / 10) * 100));
+        const bar = document.getElementById('motionBar');
+        if (bar) bar.style.width = pct + '%';
+
+        const threshold = 6.2 - (session.motionSensitivity * 0.42);
+        const resetThreshold = threshold * 0.45;
+
+        if (delta > threshold && session.motionPeakArmed) {
+          session.motionPeakArmed = false;
+          registerRep(false);
+        } else if (delta < resetThreshold) {
+          session.motionPeakArmed = true;
+        }
+      }
+
+      function stopMotionSensor() {
+        session.motionActive = false;
+        session.motionGotEvent = false;
+        clearTimeout(session.motionCheckTimeout);
+        window.removeEventListener('devicemotion', handleDeviceMotion);
+        const btn = document.getElementById('btnToggleMotion');
+        if (btn) {
+          btn.textContent = 'Enable Motion';
+          btn.className = 'px-3.5 py-1.5 rounded-xl btn-primary font-bold text-xs transition';
+        }
+        const bar = document.getElementById('motionBar');
+        if (bar) bar.style.width = '0%';
+      }
+
+      function showMotionBlockedFallback(reasonText) {
+        stopMotionSensor();
+        const status = document.getElementById('motionStatusText');
+        status.textContent = reasonText;
+        document.getElementById('btnFallbackPacer').classList.remove('hidden');
+        showToast('Motion sensor unavailable here — try Pacer or Nose Tap.', true);
+      }
+
+      function toggleMotionSensor() {
+        if (session.motionActive) {
+          stopMotionSensor();
+          document.getElementById('motionStatusText').textContent = 'Motion sensor paused.';
+          return;
+        }
+
+        const startListening = () => {
+          session.motionActive = true;
+          session.motionGotEvent = false;
+          session.motionPeakArmed = true;
+          window.addEventListener('devicemotion', handleDeviceMotion);
+
+          const btn = document.getElementById('btnToggleMotion');
+          btn.textContent = 'Stop Motion';
+          btn.className = 'px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs transition';
+          document.getElementById('motionStatusText').textContent = 'Checking for phone motion sensor...';
+
+          clearTimeout(session.motionCheckTimeout);
+          session.motionCheckTimeout = setTimeout(() => {
+            if (session.motionActive && !session.motionGotEvent) {
+              showMotionBlockedFallback('No motion signal detected in this preview. Use Pacer, or open your hosted link in Safari/Chrome.');
+            }
+          }, 1500);
+        };
+
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          DeviceMotionEvent.requestPermission()
+            .then(perm => {
+              if (perm === 'granted') {
+                startListening();
+              } else {
+                showMotionBlockedFallback('Motion permission was blocked. Use Pacer or Tap instead.');
+              }
+            })
+            .catch(() => {
+              showMotionBlockedFallback('Motion sensors are restricted in embedded previews. Open your hosted HTTPS link in Safari.');
+            });
+        } else if ('DeviceMotionEvent' in window) {
+          startListening();
+        } else {
+          showMotionBlockedFallback('This device/browser has no accelerometer. Switch to Pacer or Tap mode.');
+        }
+      }
+
+      // -------------------- DONE -> REVIEW & ADJUST MODAL --------------------
+      function openReviewModal() {
+        stopPacer();
+        stopMotionSensor();
+        stopPlankTimer();
+        if (session.timerInterval) {
+          clearInterval(session.timerInterval);
+          session.timerInterval = null;
+        }
+
+        const ex = EXERCISES[state.activeExercise];
+        const isTimer = ex.type === 'timer';
+        const varLabel = getVariationLabel(state.activeExercise, state.activeVariation);
+
+        session.reviewAdjustedCount = isTimer ? Math.round(session.plankElapsedMs / 1000) : session.reps;
+
+        document.getElementById('reviewExerciseBadge').textContent = varLabel ? `${ex.name} · ${varLabel}` : ex.name;
+        document.getElementById('reviewModalTitle').textContent = isTimer ? 'Check Your Plank Time' : 'Check Your Final Count';
+        document.getElementById('reviewModalSubtitle').textContent = isTimer
+          ? 'Need to add or trim a few seconds before saving?'
+          : 'Need to add a missed rep or subtract an accidental double-tap?';
+        document.getElementById('btnAdjBigMinus').textContent = isTimer ? '-10s' : '-5';
+        document.getElementById('btnAdjBigPlus').textContent = isTimer ? '+10s' : '+5';
+        document.getElementById('btnConfirmSaveLabel').textContent = isTimer ? 'Save Plank Time' : 'Save Final Count';
+        document.getElementById('reviewNoteInput').value = '';
+        const toggleShare = document.getElementById('toggleShareSet');
+        if (toggleShare) {
+          toggleShare.checked = true;
+          updateReviewPrivacyLabel();
+        }
+
+        updateReviewModalUI();
+        document.getElementById('modalReviewSet').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateReviewModalUI() {
+        const isTimer = EXERCISES[state.activeExercise].type === 'timer';
+        const finalCount = Math.max(0, session.reviewAdjustedCount);
+        const orig = isTimer ? Math.round(session.plankElapsedMs / 1000) : session.reps;
+        const diff = finalCount - orig;
+
+        document.getElementById('reviewFinalCount').textContent = isTimer ? formatSecondsCompact(finalCount) : String(finalCount);
+        const deltaEl = document.getElementById('reviewAdjustDelta');
+
+        if (diff === 0) {
+          deltaEl.textContent = isTimer ? `Timed: ${formatSecondsCompact(orig)} (no change)` : `Counted: ${orig} (no change)`;
+          deltaEl.className = 'text-[11px] font-semibold text-sub mt-1';
+        } else if (diff > 0) {
+          deltaEl.textContent = isTimer ? `Timed ${formatSecondsCompact(orig)} · Added +${diff}s` : `Counted ${orig} · Added +${diff}`;
+          deltaEl.className = 'text-[11px] font-semibold text-verified mt-1';
+        } else {
+          deltaEl.textContent = isTimer ? `Timed ${formatSecondsCompact(orig)} · Trimmed ${diff}s` : `Counted ${orig} · Subtracted ${diff}`;
+          deltaEl.className = 'text-[11px] font-semibold text-warn mt-1';
+        }
+
+        const { flagged } = evaluatePaceIntegrity();
+        const trustEl = document.getElementById('reviewTrustNote');
+        if (finalCount === 0) {
+          trustEl.textContent = isTimer ? 'Add time or discard this hold' : 'Add reps or discard this set';
+          trustEl.className = 'text-center text-[11px] font-medium text-sub';
+        } else if (flagged) {
+          trustEl.textContent = 'Flagged: average rep pace was unrealistically fast';
+          trustEl.className = 'text-center text-[11px] font-medium text-warn';
+        } else if ((!isTimer && diff > 3) || (isTimer && diff > 10)) {
+          trustEl.textContent = 'Large manual addition — will be tagged Self-Reported';
+          trustEl.className = 'text-center text-[11px] font-medium text-sub';
+        } else if (isTimer) {
+          trustEl.textContent = 'Verified Plank Timer';
+          trustEl.className = 'text-center text-[11px] font-medium text-verified';
+        } else if (session.usedPacer) {
+          trustEl.textContent = 'Pacer set: will be tagged Self-Reported';
+          trustEl.className = 'text-center text-[11px] font-medium text-sub';
+        } else {
+          trustEl.textContent = diff !== 0 ? 'Verified Sensor Set (minor adjustment noted)' : 'Verified Sensor Set';
+          trustEl.className = 'text-center text-[11px] font-medium text-verified';
+        }
+
+        document.getElementById('btnConfirmSaveSet').disabled = finalCount === 0;
+      }
+
+      function confirmSaveReviewedSet() {
+        const ex = EXERCISES[state.activeExercise];
+        const isTimer = ex.type === 'timer';
+        const finalCount = Math.max(0, session.reviewAdjustedCount);
+        if (finalCount <= 0) {
+          showToast(isTimer ? 'Plank must be at least 1 second to save.' : 'Count must be at least 1 rep to save.', true);
+          return;
+        }
+
+        const orig = isTimer ? Math.round(session.plankElapsedMs / 1000) : session.reps;
+        const diff = finalCount - orig;
+        const { avgPace, flagged } = evaluatePaceIntegrity();
+        const isVerified = isTimer
+          ? (orig > 0 && diff <= 10)
+          : (!flagged && !session.usedPacer && diff <= 3 && orig > 0);
+
+        const prevBest = computePlayerMetric(state.user, state.activeExercise, 'best', false, state.activeVariation || 'all').score;
+        const isNewPB = finalCount > prevBest && prevBest > 0;
+
+        const userNote = (document.getElementById('reviewNoteInput').value || '').trim();
+        const adjTag = diff !== 0 ? `adj ${diff > 0 ? '+' : ''}${diff}${isTimer ? 's' : ''}` : '';
+        const combinedNote = [userNote, adjTag].filter(Boolean).join(' · ');
+
+        const newSet = {
+          id: 'set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          exercise: state.activeExercise,
+          variation: state.activeVariation || '',
+          reps: finalCount,
+          ts: Date.now(),
+          verified: isVerified,
+          flagged: flagged,
+          avgPace: isTimer ? null : (avgPace ? Number(avgPace.toFixed(2)) : (state.activeMode === 'pacer' ? session.pacerTempoSec : null)),
+          mode: isTimer ? 'timer' : (session.usedPacer ? 'pacer' : state.activeMode),
+          note: combinedNote,
+          isPrivate: !(document.getElementById('toggleShareSet') && document.getElementById('toggleShareSet').checked)
+        };
+
+        state.user.sets.unshift(newSet);
+        saveState();
+        syncCloud(true);
+        playSuccessChord();
+
+        const displayVal = isTimer ? formatSecondsCompact(newSet.reps) : `${newSet.reps} ${ex.name}`;
+        if (isNewPB && typeof window.confetti === 'function') {
+          window.confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+          showToast(`New Personal Best! ${displayVal} saved.`);
+        } else if (flagged) {
+          showToast(`Saved ${displayVal} (flagged: unrealistically fast pace).`, true);
+        } else {
+          showToast(`Saved ${displayVal}!`);
+        }
+
+        closeCounterPage();
+      }
+
+      function saveManualSet() {
+        const repsInput = document.getElementById('manualReps');
+        const noteInput = document.getElementById('manualNote');
+        const reps = parseInt(repsInput.value, 10);
+
+        if (!reps || reps < 1 || reps > 500) {
+          showToast('Enter a valid rep count between 1 and 500.', true);
+          return;
+        }
+
+        const newSet = {
+          id: 'set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          exercise: state.activeExercise,
+          variation: state.activeVariation || '',
+          reps: reps,
+          ts: Date.now(),
+          verified: false,
+          flagged: false,
+          avgPace: null,
+          mode: 'manual',
+          note: (noteInput.value || '').trim(),
+          isPrivate: !document.getElementById('manualShare').checked
+        };
+
+        state.user.sets.unshift(newSet);
+        saveState();
+        syncCloud(true);
+        repsInput.value = '';
+        noteInput.value = '';
+        playSuccessChord();
+        showToast(`Logged ${reps} self-reported ${EXERCISES[state.activeExercise].name}.`);
+        closeCounterPage();
+      }
+
+      // -------------------- SHARE & SYNC ENCODING --------------------
+      function generateShareCode() {
+        const payload = {
+          v: 2,
+          id: state.user.id,
+          n: state.user.name,
+          c: state.user.color,
+          s: state.user.sets.filter(s => !s.isPrivate).slice(0, 60).map(s => [
+            s.exercise,
+            s.variation || '',
+            s.reps,
+            Math.floor(s.ts / 1000),
+            s.verified ? 1 : 0,
+            s.flagged ? 1 : 0,
+            s.avgPace || 0
+          ])
+        };
+        try {
+          const json = JSON.stringify(payload);
+          return 'RR1:' + btoa(unescape(encodeURIComponent(json)));
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function importFriendCode(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed.startsWith('RR1:')) {
+          showToast('Invalid code. Make sure it starts with RR1:', true);
+          return false;
+        }
+        try {
+          const json = decodeURIComponent(escape(atob(trimmed.slice(4))));
+          const data = JSON.parse(json);
+          if (!data || !data.n || !Array.isArray(data.s)) {
+            throw new Error('Bad format');
+          }
+          const friendId = 'friend_' + data.n.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const importedSets = data.s.map((arr, idx) => {
+            const isV2 = data.v >= 2;
+            const exKey = Object.keys(EXERCISES).includes(isV2 ? arr[0] : arr[1]) ? (isV2 ? arr[0] : arr[1]) : 'pushups';
+            const varKey = isV2 ? (arr[1] || '') : '';
+            return {
+              id: friendId + '_' + (parseInt(arr[3], 10) || 0) + '_' + idx,
+              exercise: exKey,
+              variation: varKey,
+              reps: Math.max(1, parseInt(arr[2], 10) || 1),
+              ts: (parseInt(arr[3], 10) || Math.floor(Date.now() / 1000)) * 1000,
+              verified: arr[4] === 1,
+              flagged: arr[5] === 1,
+              avgPace: Number(arr[6]) || null,
+              mode: exKey === 'plank' ? 'timer' : (arr[4] === 1 ? 'touch' : 'manual')
+            };
+          });
+
+          const existingIdx = state.friends.findIndex(f => f.id === friendId && !f.isDemo);
+          const targetGroup = state.activeGroup === 'PRIVATE' ? 'DIRECT' : state.activeGroup;
+          state.activeGroup = targetGroup;
+          const existingFriend = existingIdx >= 0 ? state.friends[existingIdx] : null;
+          const mergedGroups = Array.from(new Set([...(existingFriend && Array.isArray(existingFriend.groups) ? existingFriend.groups : []), targetGroup]));
+          const friendObj = {
+            id: friendId,
+            name: String(data.n).slice(0, 20),
+            color: COLORS.some(c => c.id === data.c) ? data.c : 'sky',
+            isDemo: false,
+            isDirectFriend: mergedGroups.includes('DIRECT'),
+            groups: mergedGroups,
+            sets: importedSets
+          };
+
+          if (existingIdx >= 0) {
+            state.friends[existingIdx] = friendObj;
+          } else {
+            state.friends.push(friendObj);
+          }
+
+          saveState();
+          renderAll();
+          showToast(`Imported ${friendObj.name} (${importedSets.length} sets)!`);
+          return true;
+        } catch (e) {
+          showToast('Could not read that score code. Check that the full code was copied.', true);
+          return false;
+        }
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg);
+          }).catch(() => {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      }
+
+      // -------------------- RENDERERS --------------------
+      function renderHeader() {
+        const col = getColorObj(state.user.color);
+        const av = document.getElementById('headerAvatar');
+        av.className = `w-6 h-6 rounded-lg ${col.bg} ${col.text} font-bold text-xs flex items-center justify-center`;
+        av.textContent = getInitials(state.user.name);
+        document.getElementById('headerName').textContent = state.user.name;
+        document.getElementById('headerRoomBadge').textContent = state.groups.length === 0 ? 'Private Mode' : `${state.groups.length} ${state.groups.length === 1 ? 'Group' : 'Groups'}`;
+
+        const iconName = state.soundEnabled ? 'volume-2' : 'volume-x';
+        document.getElementById('iconSound').setAttribute('data-lucide', iconName);
+        document.getElementById('iconCounterSound').setAttribute('data-lucide', iconName);
+
+        const pill = document.getElementById('cloudStatusPill');
+        const modalBadge = document.getElementById('modalCloudBadge');
+        const btnRefresh = document.getElementById('btnRefreshCloud');
+        if (isSupabaseConfigured() && state.cloudConnected) {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-verified';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--verified-color);"></span> Online`;
+          modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full badge-verified';
+          modalBadge.textContent = 'Online';
+          btnRefresh.classList.remove('hidden');
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold badge-neutral';
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Offline · saved on this phone`;
+          modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full badge-neutral';
+          modalBadge.textContent = 'Offline';
+          btnRefresh.classList.toggle('hidden', !isSupabaseConfigured());
+        }
+      }
+
+      function renderTabs() {
+        ['workout', 'leaderboard', 'history'].forEach(tab => {
+          const el = document.getElementById('view-' + tab);
+          if (tab === state.activeTab) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.className = active
+            ? 'nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-bold badge-brand transition'
+            : 'nav-tab flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold text-sub hover:text-main transition';
+        });
+
+        document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.className = active
+            ? 'nav-tab-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold gap-1 badge-brand transition'
+            : 'nav-tab-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold gap-1 text-sub transition';
+        });
+      }
+
+      function renderWorkoutHub() {
+        const container = document.getElementById('exerciseSelector');
+        container.innerHTML = Object.values(EXERCISES).map(ex => {
+          const best = computePlayerMetric(state.user, ex.id, 'best', false, 'all').score;
+          const week = computePlayerMetric(state.user, ex.id, 'week', false, 'all').score;
+          const bestTxt = ex.type === 'timer' ? formatSecondsCompact(best) : best;
+          const weekTxt = ex.type === 'timer' ? formatSecondsCompact(week) : week;
+          return `
+            <button type="button" data-launch-exercise="${ex.id}"
+                    class="ex-launch-btn group text-left p-4 sm:p-5 rounded-3xl app-card app-card-hover transition flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-12 h-12 rounded-2xl ${ex.type === 'timer' ? 'badge-accent' : 'badge-brand'} flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <i data-lucide="${ex.icon}" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-base sm:text-lg font-extrabold text-main flex items-center gap-2">
+                    <span>${ex.name}</span>
+                    ${ex.type === 'timer' ? '<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded badge-accent">Timer</span>' : ''}
+                  </div>
+                  <div class="text-xs text-sub truncate">${ex.subtitle}</div>
+                  <div class="flex items-center gap-2 mt-1.5">
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md badge-neutral">Best: ${bestTxt}</span>
+                    <span class="text-[11px] font-semibold text-accent">Week: ${weekTxt}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="w-9 h-9 rounded-full btn-secondary flex items-center justify-center shrink-0 transition">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.ex-launch-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openCounterPage(btn.dataset.launchExercise);
+          });
+        });
+
+        const bestPush = computePlayerMetric(state.user, 'pushups', 'best', false, 'all').score;
+        const bestPlank = computePlayerMetric(state.user, 'plank', 'best', false, 'all').score;
+        const weekAll = computePlayerMetric(state.user, 'all', 'week', false, 'all').score;
+
+        document.getElementById('workoutQuickStats').innerHTML = `
+          <div class="app-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] font-semibold text-sub">Best Push-Ups</div>
+            <div class="text-xl font-black text-main mt-0.5 tabular-nums">${bestPush}</div>
+          </div>
+          <div class="app-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] font-semibold text-sub">Best Plank</div>
+            <div class="text-xl font-black text-accent mt-0.5 tabular-nums">${formatSecondsCompact(bestPlank)}</div>
+          </div>
+          <div class="app-card rounded-2xl p-3 text-center">
+            <div class="text-[11px] font-semibold text-sub">Week Reps</div>
+            <div class="text-xl font-black text-brand mt-0.5 tabular-nums">${weekAll}</div>
+          </div>
+        `;
+      }
+
+      function renderVariationBar() {
+        const ex = EXERCISES[state.activeExercise];
+        const bar = document.getElementById('variationBar');
+        const pill = document.getElementById('padVariationPill');
+
+        if (!ex.variations || ex.variations.length === 0) {
+          bar.classList.add('hidden');
+          bar.innerHTML = '';
+          pill.classList.add('hidden');
+          return;
+        }
+
+        bar.classList.remove('hidden');
+
+        // Pull-ups have 2 grip groups (Overhand / Underhand) x 3 widths
+        if (state.activeExercise === 'pullups') {
+          const isUnderhand = state.activeVariation.startsWith('underhand');
+          const curWidth = state.activeVariation.split('_')[1] || 'standard';
+          bar.innerHTML = `
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="app-recessed grid grid-cols-2 gap-1 p-1 rounded-xl">
+                <button type="button" data-pu-grip="overhand" class="pu-grip-btn py-1 rounded-lg text-[11px] font-bold transition ${!isUnderhand ? 'btn-primary' : 'text-sub'}">Overhand</button>
+                <button type="button" data-pu-grip="underhand" class="pu-grip-btn py-1 rounded-lg text-[11px] font-bold transition ${isUnderhand ? 'btn-primary' : 'text-sub'}">Underhand</button>
+              </div>
+              <div class="app-recessed grid grid-cols-3 gap-1 p-1 rounded-xl">
+                <button type="button" data-pu-width="wide" class="pu-width-btn py-1 rounded-lg text-[11px] font-bold transition ${curWidth === 'wide' ? 'btn-primary' : 'text-sub'}">Wide</button>
+                <button type="button" data-pu-width="standard" class="pu-width-btn py-1 rounded-lg text-[11px] font-bold transition ${curWidth === 'standard' ? 'btn-primary' : 'text-sub'}">Std</button>
+                <button type="button" data-pu-width="close" class="pu-width-btn py-1 rounded-lg text-[11px] font-bold transition ${curWidth === 'close' ? 'btn-primary' : 'text-sub'}">Close</button>
+              </div>
+            </div>
+          `;
+          bar.querySelectorAll('.pu-grip-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.activeVariation = `${btn.dataset.puGrip}_${curWidth}`;
+              renderVariationBar();
+            });
+          });
+          bar.querySelectorAll('.pu-width-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const grip = state.activeVariation.startsWith('underhand') ? 'underhand' : 'overhand';
+              state.activeVariation = `${grip}_${btn.dataset.puWidth}`;
+              renderVariationBar();
+            });
+          });
+        } else {
+          // Push-ups: 3 stance buttons
+          bar.innerHTML = `
+            <div class="app-recessed grid grid-cols-3 gap-1 p-1 rounded-xl">
+              ${ex.variations.map(v => `
+                <button type="button" data-var="${v.id}" class="var-btn py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition ${
+                  v.id === state.activeVariation ? 'btn-primary' : 'text-sub'
+                }">${v.label}</button>
+              `).join('')}
+            </div>
+          `;
+          bar.querySelectorAll('.var-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.activeVariation = btn.dataset.var;
+              renderVariationBar();
+            });
+          });
+        }
+
+        const label = getVariationLabel(state.activeExercise, state.activeVariation);
+        if (label) {
+          pill.textContent = label;
+          pill.classList.remove('hidden');
+        } else {
+          pill.classList.add('hidden');
+        }
+      }
+
+      function renderCounterPage() {
+        const ex = EXERCISES[state.activeExercise];
+        const isTimer = ex.type === 'timer';
+        document.getElementById('counterHeaderTitle').textContent = ex.name.toUpperCase();
+        document.getElementById('touchModeLabel').textContent = ex.touchLabel;
+        document.getElementById('manualExName').textContent = ex.name;
+
+        const modeSwitcher = document.getElementById('modeSwitcher');
+        const sensorPanel = document.getElementById('sensorPanel');
+        const manualPanel = document.getElementById('manualPanel');
+        const motionControls = document.getElementById('motionControls');
+        const pacerControls = document.getElementById('pacerControls');
+        const doneBar = document.getElementById('counterDoneBar');
+        const padPrompt = document.getElementById('padPrompt');
+        const tipText = document.getElementById('setupTipText');
+        const padMetaRight = document.getElementById('padMetaRight');
+
+        renderVariationBar();
+
+        if (isTimer) {
+          modeSwitcher.classList.add('hidden');
+          sensorPanel.classList.remove('hidden');
+          doneBar.classList.remove('hidden');
+          manualPanel.classList.add('hidden');
+          motionControls.classList.add('hidden');
+          pacerControls.classList.add('hidden');
+          padMetaRight.classList.add('hidden');
+          tipText.textContent = ex.touchTip;
+          updatePlankUI();
+          return;
+        }
+
+        modeSwitcher.classList.remove('hidden');
+        padMetaRight.classList.remove('hidden');
+        document.getElementById('padBadgeText').textContent = state.activeMode === 'pacer' ? 'Pacer: Self-Reported' : 'Verified Sensor Ready';
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === state.activeMode;
+          btn.className = active
+            ? 'mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold btn-primary transition flex items-center justify-center gap-1 truncate'
+            : 'mode-btn px-1.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-sub hover:text-main transition flex items-center justify-center gap-1 truncate';
+        });
+
+        if (state.activeMode === 'manual') {
+          sensorPanel.classList.add('hidden');
+          doneBar.classList.add('hidden');
+          manualPanel.classList.remove('hidden');
+          tipText.textContent = ex.manualTip;
+        } else {
+          sensorPanel.classList.remove('hidden');
+          doneBar.classList.remove('hidden');
+          manualPanel.classList.add('hidden');
+          motionControls.classList.add('hidden');
+          pacerControls.classList.add('hidden');
+
+          if (state.activeMode === 'motion') {
+            motionControls.classList.remove('hidden');
+            tipText.textContent = ex.motionTip;
+            padPrompt.textContent = 'Motion counts automatically (or tap here)';
+          } else if (state.activeMode === 'pacer') {
+            pacerControls.classList.remove('hidden');
+            tipText.textContent = ex.pacerTip;
+            padPrompt.textContent = 'Press Start Pacer above — or tap pad manually';
+          } else {
+            tipText.textContent = ex.touchTip;
+            padPrompt.textContent = state.activeExercise === 'pushups'
+              ? 'Tap anywhere here with your nose (or press Space)'
+              : 'Tap anywhere here on every rep (or press Space)';
+          }
+        }
+
+        updateLiveReadout();
+      }
+
+      function updateReviewPrivacyLabel() {
+        const toggle = document.getElementById('toggleShareSet');
+        const icon = document.getElementById('reviewPrivacyIcon');
+        const title = document.getElementById('reviewPrivacyTitle');
+        const sub = document.getElementById('reviewPrivacySub');
+        if (!toggle || !title || !sub) return;
+        const n = state.groups.length;
+        const hasDirect = state.directFriends.length > 0;
+        if (toggle.checked) {
+          icon.setAttribute('data-lucide', 'users');
+          title.textContent = 'Share with my groups & friends';
+          const parts = [...state.groups.map(g => g.name)];
+          if (hasDirect) parts.push('1-on-1 Friends');
+          sub.textContent = parts.join(', ') || 'Shows up once you join a group';
+        } else {
+          icon.setAttribute('data-lucide', 'lock');
+          title.textContent = 'Keep Private (Only Me)';
+          sub.textContent = 'Hidden from all groups and 1-on-1 friends';
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function getReactionsForSet(setId) {
+        if (!setId) return { likes: [], comments: [] };
+        if (!state.reactions[setId]) {
+          state.reactions[setId] = { likes: [], comments: [] };
+        }
+        return state.reactions[setId];
+      }
+
+      function toggleHeartSet(setId) {
+        if (!setId) return;
+        const r = getReactionsForSet(setId);
+        const idx = r.likes.findIndex(l => l.playerId === state.user.id);
+        let likedNow = false;
+        if (idx >= 0) {
+          r.likes.splice(idx, 1);
+          likedNow = false;
+        } else {
+          r.likes.push({ playerId: state.user.id, name: state.user.name });
+          likedNow = true;
+          playTone(698.46, 0.08, 'sine');
+        }
+        saveState();
+        sendReaction(likedNow ? 'like' : 'unlike', setId);
+        renderLeaderboard();
+        if (state.activeCommentTarget && state.activeCommentTarget.setId === setId) {
+          renderCommentsModal();
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openCommentsModal(target) {
+        state.activeCommentTarget = target;
+        document.getElementById('commentInput').value = '';
+        renderCommentsModal();
+        document.getElementById('modalComments').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderCommentsModal() {
+        const t = state.activeCommentTarget;
+        if (!t) return;
+        const r = getReactionsForSet(t.setId);
+        document.getElementById('commentModalPlayer').textContent = t.playerName;
+        document.getElementById('commentModalScore').textContent = t.scoreLabel;
+        document.getElementById('commentModalMeta').textContent = t.metaLabel;
+
+        const likedByMe = r.likes.some(l => l.playerId === state.user.id);
+        const likeBtn = document.getElementById('btnModalLikeToggle');
+        const likeLbl = document.getElementById('btnModalLikeLabel');
+        likeBtn.className = likedByMe
+          ? 'px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/40 text-xs font-bold flex items-center gap-1.5 shrink-0 transition'
+          : 'px-3 py-1.5 rounded-lg btn-secondary text-xs font-bold flex items-center gap-1.5 shrink-0 transition';
+        likeLbl.textContent = likedByMe ? `Hearted (${r.likes.length})` : (r.likes.length > 0 ? `Heart (${r.likes.length})` : 'Heart');
+
+        const likesText = document.getElementById('commentLikesText');
+        if (r.likes.length === 0) {
+          likesText.textContent = 'Be the first to send a heart!';
+        } else {
+          const names = r.likes.slice(0, 3).map(l => l.playerId === state.user.id ? 'You' : l.name);
+          const extra = r.likes.length > 3 ? ` +${r.likes.length - 3}` : '';
+          likesText.textContent = `❤️ ${names.join(', ')}${extra}`;
+        }
+
+        const listEl = document.getElementById('commentsList');
+        if (r.comments.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-6 text-xs text-sub">No comments yet. Drop a quick cheer below!</div>`;
+        } else {
+          listEl.innerHTML = r.comments.map(c => {
+            const isMe = c.playerId === state.user.id;
+            const timeStr = new Date(c.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const safeBody = esc(c.body);
+            return `
+              <div class="app-recessed rounded-2xl px-3.5 py-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold ${isMe ? 'text-brand' : 'text-main'}">${esc(isMe ? state.user.name + ' (You)' : c.name)}</span>
+                  <span class="text-[10px] text-dim">${timeStr}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-main mt-1 break-words">${safeBody}</p>
+              </div>
+            `;
+          }).join('');
+          listEl.scrollTop = listEl.scrollHeight;
+        }
+      }
+
+      function submitComment(textOverride) {
+        const t = state.activeCommentTarget;
+        if (!t) return;
+        const input = document.getElementById('commentInput');
+        const body = (typeof textOverride === 'string' ? textOverride : input.value).trim();
+        if (!body) return;
+        const r = getReactionsForSet(t.setId);
+        r.comments.push({
+          id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          playerId: state.user.id,
+          name: state.user.name,
+          body: body.slice(0, 140),
+          ts: Date.now()
+        });
+        input.value = '';
+        saveState();
+        sendReaction('comment', t.setId, body.slice(0, 140));
+        playTone(659.25, 0.07, 'sine');
+        renderCommentsModal();
+        renderLeaderboard();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderGroupsModal() {
+        const dfInput = document.getElementById('directFriendLinkInput');
+        if (dfInput) dfInput.value = getDirectFriendUrl() || 'Connect to the internet to get your link';
+
+        const dfListEl = document.getElementById('directFriendsManageList');
+        if (dfListEl) {
+          if (state.directFriends.length === 0) {
+            dfListEl.innerHTML = `<span class="text-[11px] text-dim">No 1-on-1 friends linked yet. Share your link above!</span>`;
+          } else {
+            dfListEl.innerHTML = state.directFriends.map(df => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full badge-accent text-[11px] font-semibold">
+                <span>${esc(df.name)}</span>
+                <button type="button" data-unlink-friend="${esc(df.id)}" class="btn-unlink-friend hover:text-rose-400" title="Remove 1-on-1 friend">&times;</button>
+              </span>
+            `).join('');
+            dfListEl.querySelectorAll('.btn-unlink-friend').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const fid = btn.dataset.unlinkFriend;
+                state.directFriends = state.directFriends.filter(x => x.id !== fid);
+                state.cloudPlayers.forEach(p => { if (p.id === fid) p.isDirectFriend = false; });
+                rpc('rr_friend', { p_action: 'unlink', p_value: fid }).catch(e => showToast(errorText(e), true)).finally(() => syncCloud(true));
+                saveState();
+                renderGroupsModal();
+                renderAll();
+                showToast('Removed 1-on-1 friend.');
+              });
+            });
+          }
+        }
+
+        const box = document.getElementById('myGroupsList');
+        if (state.groups.length === 0) {
+          box.innerHTML = `<div class="app-recessed rounded-2xl p-4 text-center text-xs text-sub">You're not in any groups yet — all scores stay private. Create or join a group below!</div>`;
+        } else {
+          box.innerHTML = state.groups.map(g => {
+            const isActive = g.code === state.activeGroup;
+            return `
+              <div class="app-recessed rounded-2xl p-3 flex items-center justify-between gap-2" style="${isActive ? 'border: 1px solid var(--brand-primary);' : ''}">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-main truncate">${esc(g.name)}</span>
+                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md badge-accent">${g.code}</span>
+                  </div>
+                  <div class="text-[11px] text-sub mt-0.5 truncate">${esc(getInviteUrl(g))}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-copy-group="${g.code}" class="btn-copy-group px-2.5 py-1.5 rounded-lg btn-primary text-[11px] font-bold flex items-center gap-1 transition">
+                    <i data-lucide="link" class="w-3 h-3"></i> Invite
+                  </button>
+                  <button type="button" data-leave-group="${g.code}" class="btn-leave-group p-1.5 rounded-lg btn-secondary text-sub hover:text-rose-400 transition" title="Leave group">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          box.querySelectorAll('.btn-copy-group').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const g = state.groups.find(x => x.code === btn.dataset.copyGroup);
+              if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
+            });
+          });
+          box.querySelectorAll('.btn-leave-group').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const code = btn.dataset.leaveGroup;
+              const name = getGroupName(code);
+              if (!confirm(`Leave ${name}?`)) return;
+              state.groups = state.groups.filter(x => x.code !== code);
+              if (state.activeGroup === code) {
+                state.activeGroup = state.groups[0] ? state.groups[0].code : 'DIRECT';
+              }
+              rpc('rr_group', { p_action: 'leave', p_value: code }).catch(e => showToast(errorText(e), true)).finally(() => syncCloud(true));
+              saveState();
+              renderGroupsModal();
+              renderAll();
+              showToast(`Left ${name}.`);
+            });
+          });
+        }
+        document.getElementById('exportCodeInput').value = generateShareCode();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderLeaderboard() {
+        const groupTabsEl = document.getElementById('lbGroupTabs');
+        const groupItems = [
+          { code: 'DIRECT', label: '1-on-1', kind: 'direct' },
+          ...state.groups.map(g => ({ code: g.code, label: g.name, kind: 'group' })),
+          { code: 'PRIVATE', label: 'Private', kind: 'private' }
+        ];
+        groupTabsEl.innerHTML = groupItems.map(g => {
+          const active = g.code === state.activeGroup;
+          const icon = g.kind === 'private'
+            ? '<i data-lucide="lock" class="w-3 h-3"></i>'
+            : (g.kind === 'direct' ? '<i data-lucide="user-check" class="w-3 h-3"></i>' : '<i data-lucide="users" class="w-3 h-3"></i>');
+          return `
+            <button type="button" data-lb-group="${g.code}" class="lb-group-btn shrink-0 px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition ${
+              active ? 'btn-primary font-bold' : 'btn-secondary font-semibold text-sub'
+            }">${icon}<span>${esc(g.label)}</span></button>
+          `;
+        }).join('');
+
+        groupTabsEl.querySelectorAll('.lb-group-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeGroup = btn.dataset.lbGroup;
+            saveState();
+            renderLeaderboard();
+            syncCloud(true);
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        const privacyHint = document.getElementById('lbGroupPrivacyHint');
+        const copyGroupBtn = document.getElementById('btnCopyActiveGroupInvite');
+        if (state.activeGroup === 'PRIVATE') {
+          privacyHint.innerHTML = `<i data-lucide="lock" class="w-3 h-3 text-accent shrink-0"></i><span>Private view — only your scores (including private sets).</span>`;
+          copyGroupBtn.classList.add('hidden');
+        } else if (state.activeGroup === 'DIRECT') {
+          privacyHint.innerHTML = `<i data-lucide="user-check" class="w-3 h-3 text-accent shrink-0"></i><span><strong class="text-main">1-on-1 Friends</strong> — each person only sees you, never each other or your groups.</span>`;
+          copyGroupBtn.innerHTML = `<i data-lucide="user-plus" class="w-3 h-3"></i> Add Friend`;
+          copyGroupBtn.classList.remove('hidden');
+        } else {
+          const gName = getGroupName(state.activeGroup);
+          const n = state.groups.length;
+          privacyHint.innerHTML = `<i data-lucide="shield" class="w-3 h-3 text-verified shrink-0"></i><span>Only <strong class="text-main">${esc(gName)}</strong> members show here · your shared sets sync to all ${n} ${n === 1 ? 'group' : 'groups'}.</span>`;
+          copyGroupBtn.innerHTML = `<i data-lucide="link" class="w-3 h-3"></i> Invite`;
+          copyGroupBtn.classList.remove('hidden');
+        }
+
+        document.querySelectorAll('.lb-period-btn').forEach(btn => {
+          const active = btn.dataset.period === state.lbPeriod;
+          btn.className = active
+            ? 'lb-period-btn px-3 py-1.5 rounded-lg text-xs font-bold btn-primary transition'
+            : 'lb-period-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-sub hover:text-main transition';
+        });
+
+        const filters = [{ id: 'all', name: 'All Reps' }, ...Object.values(EXERCISES)];
+        const filterBox = document.getElementById('lbExerciseFilters');
+        filterBox.innerHTML = filters.map(f => {
+          const active = f.id === state.lbExercise;
+          return `
+            <button type="button" data-lb-ex="${f.id}" class="lb-ex-btn shrink-0 px-3 py-1.5 rounded-xl text-xs transition ${
+              active ? 'btn-primary font-bold' : 'btn-secondary font-semibold text-sub'
+            }">${f.name}</button>
+          `;
+        }).join('');
+
+        filterBox.querySelectorAll('.lb-ex-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.lbExercise = btn.dataset.lbEx;
+            state.lbVariation = 'all';
+            renderLeaderboard();
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        const varBox = document.getElementById('lbVariationFilters');
+        const activeExObj = EXERCISES[state.lbExercise];
+        if (activeExObj && activeExObj.variations && activeExObj.variations.length > 0) {
+          varBox.classList.remove('hidden');
+          const vOpts = [{ id: 'all', label: `All ${activeExObj.name}` }, ...activeExObj.variations];
+          varBox.innerHTML = vOpts.map(v => {
+            const active = v.id === state.lbVariation;
+            return `
+              <button type="button" data-lb-var="${v.id}" class="lb-var-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] transition ${
+                active ? 'badge-accent font-bold' : 'btn-secondary text-sub font-medium'
+              }">${v.label}</button>
+            `;
+          }).join('');
+          varBox.querySelectorAll('.lb-var-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.lbVariation = btn.dataset.lbVar;
+              renderLeaderboard();
+              if (window.lucide) lucide.createIcons();
+            });
+          });
+        } else {
+          varBox.classList.add('hidden');
+          varBox.innerHTML = '';
+        }
+
+        const isPlankBoard = state.lbExercise === 'plank';
+        const players = getActivePlayers();
+        const rows = players.map(p => {
+          const m = computePlayerMetric(p, state.lbExercise, state.lbPeriod, state.lbVerifiedOnly, state.lbVariation);
+          return { player: p, ...m };
+        }).sort((a, b) => b.score - a.score || b.verifiedCount - a.verifiedCount);
+
+        const exLabel = state.lbExercise === 'all' ? 'All Rep Exercises' : activeExObj.name;
+        const varSuffix = state.lbVariation !== 'all' ? ` (${getVariationLabel(state.lbExercise, state.lbVariation)})` : '';
+        const periodLabel = state.lbPeriod === 'best' ? 'Best One Go' : (state.lbPeriod === 'week' ? 'This Week' : 'This Month');
+        document.getElementById('lbTableTitle').textContent = `${exLabel}${varSuffix} — ${periodLabel}`;
+        document.getElementById('lbParticipantCount').textContent = `${rows.length} ${rows.length === 1 ? 'member' : 'members'} · ${getGroupName(state.activeGroup)}`;
+
+        const fmtScore = (val) => isPlankBoard ? formatSecondsCompact(val) : String(val);
+        const unitLabel = isPlankBoard
+          ? (state.lbPeriod === 'best' ? 'best hold' : 'total time')
+          : (state.lbPeriod === 'best' ? 'best set' : 'total reps');
+
+        const podiumOrder = [rows[1], rows[0], rows[2]];
+        const podiumMeta = [
+          { rank: 2, height: 'pt-6', badge: 'bg-slate-300 text-slate-950', medal: '2nd', highlight: false },
+          { rank: 1, height: 'pt-0', badge: 'bg-amber-400 text-slate-950', medal: '1st', highlight: true },
+          { rank: 3, height: 'pt-8', badge: 'bg-orange-400 text-slate-950', medal: '3rd', highlight: false }
+        ];
+
+        const podiumEl = document.getElementById('lbPodium');
+        podiumEl.innerHTML = podiumOrder.map((entry, idx) => {
+          const meta = podiumMeta[idx];
+          if (!entry) {
+            return `<div class="${meta.height}"><div class="app-card rounded-2xl p-3 text-center opacity-40"><div class="text-xs text-sub">${meta.medal}</div><div class="text-lg font-bold text-dim mt-1">--</div></div></div>`;
+          }
+          const col = getColorObj(entry.player.color);
+          const isYou = entry.player.id === state.user.id;
+          return `
+            <div class="${meta.height}">
+              <div class="app-card rounded-2xl p-3 sm:p-4 text-center relative" style="${meta.highlight ? 'border-color: var(--brand-primary);' : ''}">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${meta.badge} mb-2">${meta.medal}</span>
+                <div class="w-10 h-10 sm:w-12 sm:h-12 mx-auto rounded-2xl ${col.bg} ${col.text} font-black text-sm sm:text-base flex items-center justify-center shadow">
+                  ${esc(getInitials(entry.player.name))}
+                </div>
+                <div class="mt-2 text-xs sm:text-sm font-bold text-main truncate">${esc(entry.player.name)}${isYou ? ' (You)' : ''}</div>
+                <div class="${isPlankBoard ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-black text-brand tabular-nums mt-0.5">${fmtScore(entry.score)}</div>
+                <div class="text-[10px] text-sub">${unitLabel}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const listEl = document.getElementById('lbList');
+        if (rows.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-sm text-sub">No scores in this group yet. Complete a set or invite friends!</div>`;
+        } else {
+          listEl.innerHTML = rows.map((entry, idx) => {
+            const col = getColorObj(entry.player.color);
+            const isYou = entry.player.id === state.user.id;
+            let trustBadge = '';
+            if (entry.score === 0) {
+              trustBadge = `<span class="text-[11px] text-dim">No sets yet</span>`;
+            } else if (state.lbPeriod === 'best' && entry.bestSet) {
+              const vTag = entry.bestSet.variation ? ` · ${getVariationLabel(entry.bestSet.exercise, entry.bestSet.variation)}` : '';
+              if (entry.bestSet.flagged) {
+                trustBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold badge-warn"><i data-lucide="alert-triangle" class="w-3 h-3"></i> Flagged Pace${vTag}</span>`;
+              } else if (entry.bestSet.verified) {
+                const paceTxt = entry.bestSet.avgPace ? ` · ${Number(entry.bestSet.avgPace)}s/rep` : '';
+                trustBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold badge-verified"><i data-lucide="shield-check" class="w-3 h-3"></i> Verified${vTag}${paceTxt}</span>`;
+              } else {
+                trustBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold badge-neutral">Self-Reported${vTag}</span>`;
+              }
+            } else {
+              const verPct = entry.setsCount > 0 ? Math.round((entry.verifiedCount / entry.setsCount) * 100) : 0;
+              trustBadge = verPct === 100
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold badge-verified"><i data-lucide="shield-check" class="w-3 h-3"></i> 100% Verified (${entry.setsCount} sets)</span>`
+                : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold badge-neutral">${verPct}% Verified · ${entry.setsCount} sets</span>`;
+            }
+
+            let socialBar = '';
+            if (entry.score > 0 && entry.bestSet) {
+              const sid = entry.bestSet.id;
+              const rx = getReactionsForSet(sid);
+              const liked = rx.likes.some(l => l.playerId === state.user.id);
+              const likeCount = rx.likes.length;
+              const comCount = rx.comments.length;
+              const lastCom = comCount > 0 ? rx.comments[comCount - 1] : null;
+              const scoreText = isPlankBoard ? `${fmtScore(entry.score)} Plank` : `${fmtScore(entry.score)} ${exLabel}`;
+              const safePreview = lastCom ? esc(lastCom.body) : '';
+
+              socialBar = `
+                <div class="mt-2 flex items-center gap-2 flex-wrap">
+                  <button type="button" data-heart-set="${esc(sid)}" class="btn-heart-set inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                    liked ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40' : 'btn-secondary text-sub hover:text-rose-400'
+                  }">
+                    <i data-lucide="heart" class="w-3 h-3 ${liked ? 'fill-current' : ''}"></i>
+                    <span>${likeCount || ''}</span>
+                  </button>
+                  <button type="button" data-comment-set="${esc(sid)}" data-player-name="${esc(entry.player.name)}" data-score-label="${esc(scoreText)}" data-meta-label="${periodLabel}" class="btn-comment-set inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold btn-secondary text-sub hover:text-main transition">
+                    <i data-lucide="message-circle" class="w-3 h-3"></i>
+                    <span>${comCount > 0 ? comCount : 'Cheer'}</span>
+                  </button>
+                  ${lastCom ? `<span class="text-[11px] text-sub truncate max-w-[180px] sm:max-w-[260px]">"${safePreview}"</span>` : ''}
+                </div>
+              `;
+            }
+
+            return `
+              <div class="px-4 py-3" style="${isYou ? 'background-color: var(--brand-primary-soft);' : ''}">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-6 text-center text-sm font-black ${idx === 0 ? 'text-brand' : 'text-dim'}">#${idx + 1}</span>
+                    <div class="w-9 h-9 rounded-xl ${col.bg} ${col.text} font-bold text-xs flex items-center justify-center shrink-0">
+                      ${esc(getInitials(entry.player.name))}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-main flex items-center gap-1.5 truncate">
+                        <span>${esc(entry.player.name)}</span>
+                        ${isYou ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded badge-brand">YOU</span>' : ''}
+                        ${entry.player.isDemo ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded badge-neutral">Sample</span>' : ''}
+                      </div>
+                      <div class="mt-0.5">${trustBadge}</div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-xl font-black text-main tabular-nums">${fmtScore(entry.score)}</div>
+                    <div class="text-[10px] text-sub uppercase tracking-wider">${isPlankBoard ? 'time' : (state.lbPeriod === 'best' ? 'reps' : 'total')}</div>
+                  </div>
+                </div>
+                ${socialBar ? `<div class="pl-9">${socialBar}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('.btn-heart-set').forEach(btn => {
+            btn.addEventListener('click', () => toggleHeartSet(btn.dataset.heartSet));
+          });
+          listEl.querySelectorAll('.btn-comment-set').forEach(btn => {
+            btn.addEventListener('click', () => {
+              openCommentsModal({
+                setId: btn.dataset.commentSet,
+                playerName: btn.dataset.playerName,
+                scoreLabel: btn.dataset.scoreLabel,
+                metaLabel: btn.dataset.metaLabel
+              });
+            });
+          });
+        }
+
+        const btnClear = document.getElementById('btnClearDemo');
+        const btnRestore = document.getElementById('btnRestoreDemo');
+        if (state.showDemoFriends) {
+          btnClear.classList.remove('hidden');
+          btnRestore.classList.add('hidden');
+        } else {
+          btnClear.classList.add('hidden');
+          btnRestore.classList.remove('hidden');
+        }
+      }
+
+      function renderHistoryAndStats() {
+        const sets = state.user.sets;
+        const bestPush = computePlayerMetric(state.user, 'pushups', 'best', false, 'all').score;
+        const bestPlank = computePlayerMetric(state.user, 'plank', 'best', false, 'all').score;
+        const weekAll = computePlayerMetric(state.user, 'all', 'week', false, 'all').score;
+        const verifiedSets = sets.filter(s => s.verified && !s.flagged).length;
+        const verRate = sets.length > 0 ? Math.round((verifiedSets / sets.length) * 100) : 100;
+
+        document.getElementById('statsKpiGrid').innerHTML = `
+          <div class="app-card rounded-2xl p-3.5">
+            <div class="text-xs text-sub">Best Push-Up Set</div>
+            <div class="text-2xl font-black text-main mt-1 tabular-nums">${bestPush}</div>
+          </div>
+          <div class="app-card rounded-2xl p-3.5">
+            <div class="text-xs text-sub">Best Plank Hold</div>
+            <div class="text-2xl font-black text-accent mt-1 tabular-nums">${formatSecondsCompact(bestPlank)}</div>
+          </div>
+          <div class="app-card rounded-2xl p-3.5">
+            <div class="text-xs text-sub">This Week (Reps)</div>
+            <div class="text-2xl font-black text-brand mt-1 tabular-nums">${weekAll}</div>
+          </div>
+          <div class="app-card rounded-2xl p-3.5">
+            <div class="text-xs text-sub">Sensor Verified</div>
+            <div class="text-2xl font-black text-verified mt-1 tabular-nums">${sets.length ? verRate + '%' : '--'}</div>
+          </div>
+        `;
+
+        document.getElementById('chartWeekTotal').textContent = `${weekAll} reps`;
+        document.getElementById('historyCount').textContent = `${sets.length} ${sets.length === 1 ? 'set' : 'sets'}`;
+
+        const labels = [];
+        const verifiedData = [];
+        const manualData = [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today.getTime() - i * DAY_MS);
+          const nextD = d.getTime() + DAY_MS;
+          labels.push(d.toLocaleDateString(undefined, { weekday: 'short' }));
+          let vSum = 0;
+          let mSum = 0;
+          sets.forEach(s => {
+            if (s.exercise === 'plank') return;
+            if (s.ts >= d.getTime() && s.ts < nextD) {
+              if (s.verified && !s.flagged) vSum += s.reps;
+              else mSum += s.reps;
+            }
+          });
+          verifiedData.push(vSum);
+          manualData.push(mSum);
+        }
+
+        const ctx = document.getElementById('weeklyChart');
+        if (ctx && typeof Chart !== 'undefined') {
+          if (weeklyChartInstance) {
+            weeklyChartInstance.destroy();
+          }
+          const cs = getComputedStyle(document.documentElement);
+          const tickCol = cs.getPropertyValue('--chart-tick').trim() || '#94A3B8';
+          const gridCol = cs.getPropertyValue('--chart-grid').trim() || 'rgba(148,163,184,0.12)';
+          const priCol = cs.getPropertyValue('--brand-primary').trim() || '#FF7B00';
+          const accCol = cs.getPropertyValue('--brand-accent').trim() || '#38BDF8';
+
+          weeklyChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'Verified Sensor', data: verifiedData, backgroundColor: priCol, borderRadius: 6 },
+                { label: 'Self-Reported / Flagged', data: manualData, backgroundColor: accCol, borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { labels: { color: tickCol, font: { size: 11 } } } },
+              scales: {
+                x: { stacked: true, grid: { display: false }, ticks: { color: tickCol, font: { size: 11 } } },
+                y: { stacked: true, beginAtZero: true, grid: { color: gridCol }, ticks: { color: tickCol, precision: 0, font: { size: 11 } } }
+              }
+            }
+          });
+        }
+
+        const histEl = document.getElementById('historyList');
+        if (sets.length === 0) {
+          histEl.innerHTML = `<div class="p-6 text-center text-sm text-sub">No sets logged yet. Tap an exercise in <strong class="text-main">Start Workout</strong> to begin!</div>`;
+        } else {
+          histEl.innerHTML = sets.map(s => {
+            const ex = EXERCISES[s.exercise] || EXERCISES.pushups;
+            const isTimer = ex.type === 'timer';
+            const valLabel = isTimer ? `${formatSecondsCompact(s.reps)} Plank` : `${s.reps} ${ex.name}`;
+            const varLabel = getVariationLabel(s.exercise, s.variation);
+            const dateStr = new Date(s.ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+            const badge = s.flagged
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-warn">Flagged Pace</span>`
+              : (s.verified
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-verified">Verified${s.avgPace ? ' · ' + Number(s.avgPace) + 's/rep' : ''}</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-neutral">Self-Reported</span>`);
+
+            return `
+              <div class="px-4 py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-main">${valLabel}</span>
+                    ${varLabel ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold badge-accent">${varLabel}</span>` : ''}
+                    ${badge}
+                  </div>
+                  <div class="text-xs text-sub mt-0.5">${dateStr}${s.note ? ' · ' + esc(s.note) : ''}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-priv-set="${esc(s.id)}" class="priv-set-btn px-2 py-1 rounded-lg text-[10px] font-semibold flex items-center gap-1 transition ${
+                    s.isPrivate ? 'badge-warn' : 'btn-secondary text-sub'
+                  }" title="Toggle Private / Shared">
+                    <i data-lucide="${s.isPrivate ? 'lock' : 'users'}" class="w-3 h-3"></i>
+                    <span>${s.isPrivate ? 'Private' : 'Groups'}</span>
+                  </button>
+                  <button type="button" data-del-set="${esc(s.id)}" class="del-set-btn p-2 rounded-lg text-dim hover:text-rose-500 transition" title="Delete set">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          histEl.querySelectorAll('.priv-set-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const target = state.user.sets.find(item => item.id === btn.dataset.privSet);
+              if (target) {
+                target.isPrivate = !target.isPrivate;
+                saveState();
+                target.synced = false;
+                state.pendingDeletes = state.pendingDeletes.filter(id => id !== target.id);
+                if (target.isPrivate) state.pendingDeletes.push(target.id);
+                saveState();
+                syncCloud(true);
+                renderAll();
+                showToast(target.isPrivate ? 'Set switched to Private (only you).' : 'Set shared with your groups.');
+              }
+            });
+          });
+          histEl.querySelectorAll('.del-set-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (!confirm('Delete this set?')) return;
+              state.user.sets = state.user.sets.filter(item => item.id !== btn.dataset.delSet);
+              state.pendingDeletes.push(btn.dataset.delSet);
+              syncCloud(true);
+              saveState();
+              renderAll();
+              showToast('Set deleted.');
+            });
+          });
+        }
+      }
+
+      function renderColorPicker(selectedColor) {
+        const box = document.getElementById('colorPicker');
+        box.innerHTML = COLORS.map(c => `
+          <button type="button" data-color="${c.id}" class="color-opt w-8 h-8 rounded-xl ${c.bg} border-2 transition ${
+            c.id === selectedColor ? 'scale-110' : 'border-transparent opacity-75 hover:opacity-100'
+          }" style="${c.id === selectedColor ? 'border-color: var(--text-primary);' : ''}"></button>
+        `).join('');
+        box.querySelectorAll('.color-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            box.dataset.selected = btn.dataset.color;
+            renderColorPicker(btn.dataset.color);
+          });
+        });
+        box.dataset.selected = selectedColor;
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderHeader();
+        renderTabs();
+        renderWorkoutHub();
+        renderLeaderboard();
+        if (state.activeTab === 'history') {
+          renderHistoryAndStats();
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // -------------------- EVENT LISTENERS --------------------
+      function wireEvents() {
+        document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+        document.getElementById('btnCounterTheme').addEventListener('click', toggleTheme);
+
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            renderTabs();
+            if (state.activeTab === 'leaderboard') {
+              renderLeaderboard();
+              syncCloud(true);
+            }
+            if (state.activeTab === 'history') renderHistoryAndStats();
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        document.getElementById('btnRefreshCloud').addEventListener('click', () => {
+          syncCloud(false);
+        });
+
+        document.getElementById('btnExitCounter').addEventListener('click', () => {
+          const isTimer = EXERCISES[state.activeExercise].type === 'timer';
+          const hasProgress = isTimer ? getCurrentPlankMs() >= 1000 : session.reps > 0;
+          if (hasProgress) {
+            openReviewModal();
+          } else {
+            closeCounterPage();
+          }
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            stopPacer();
+            stopMotionSensor();
+            state.activeMode = btn.dataset.mode;
+            renderCounterPage();
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        // Tap pad: Plank toggles start/pause timer; Rep exercises count a rep
+        const tapPad = document.getElementById('tapPad');
+        tapPad.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (EXERCISES[state.activeExercise].type === 'timer') {
+            togglePlankTimer();
+          } else {
+            registerRep(false);
+          }
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && state.counterOpen && state.activeMode !== 'manual') {
+            const tag = document.activeElement && document.activeElement.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (!document.getElementById('modalReviewSet').classList.contains('hidden')) return;
+            e.preventDefault();
+            if (EXERCISES[state.activeExercise].type === 'timer') {
+              togglePlankTimer();
+            } else {
+              registerRep(false);
+            }
+          }
+        });
+
+        document.getElementById('btnDoneCounter').addEventListener('click', openReviewModal);
+
+        // Review modal +/- buttons (5 reps or 10s for plank)
+        document.getElementById('btnAdjBigMinus').addEventListener('click', () => {
+          const step = EXERCISES[state.activeExercise].type === 'timer' ? 10 : 5;
+          session.reviewAdjustedCount = Math.max(0, session.reviewAdjustedCount - step);
+          updateReviewModalUI();
+        });
+        document.getElementById('btnAdjMinus1').addEventListener('click', () => {
+          session.reviewAdjustedCount = Math.max(0, session.reviewAdjustedCount - 1);
+          updateReviewModalUI();
+        });
+        document.getElementById('btnAdjPlus1').addEventListener('click', () => {
+          const maxVal = EXERCISES[state.activeExercise].type === 'timer' ? 3600 : 500;
+          session.reviewAdjustedCount = Math.min(maxVal, session.reviewAdjustedCount + 1);
+          updateReviewModalUI();
+        });
+        document.getElementById('btnAdjBigPlus').addEventListener('click', () => {
+          const isTimer = EXERCISES[state.activeExercise].type === 'timer';
+          const step = isTimer ? 10 : 5;
+          const maxVal = isTimer ? 3600 : 500;
+          session.reviewAdjustedCount = Math.min(maxVal, session.reviewAdjustedCount + step);
+          updateReviewModalUI();
+        });
+
+        document.getElementById('btnConfirmSaveSet').addEventListener('click', confirmSaveReviewedSet);
+        document.getElementById('btnResumeCounter').addEventListener('click', () => {
+          document.getElementById('modalReviewSet').classList.add('hidden');
+          if (EXERCISES[state.activeExercise].type !== 'timer' && session.reps > 0) {
+            startTimerIfNeeded();
+          }
+        });
+        document.getElementById('btnDiscardSet').addEventListener('click', () => {
+          showToast('Set discarded.');
+          closeCounterPage();
+        });
+
+        document.getElementById('btnSaveManual').addEventListener('click', saveManualSet);
+
+        document.getElementById('debounceSelect').addEventListener('change', (e) => {
+          state.debounceMs = parseInt(e.target.value, 10) || 550;
+          saveState();
+        });
+
+        document.getElementById('btnTogglePacer').addEventListener('click', togglePacer);
+        document.getElementById('pacerTempo').addEventListener('input', (e) => {
+          session.pacerTempoSec = parseFloat(e.target.value) || 2.0;
+          document.getElementById('pacerTempoVal').textContent = `${session.pacerTempoSec.toFixed(1)}s/rep`;
+          if (session.pacerActive) {
+            stopPacer();
+            togglePacer();
+          }
+        });
+
+        document.getElementById('btnToggleMotion').addEventListener('click', toggleMotionSensor);
+        document.getElementById('btnFallbackPacer').addEventListener('click', () => {
+          stopMotionSensor();
+          state.activeMode = 'pacer';
+          renderCounterPage();
+          if (window.lucide) lucide.createIcons();
+        });
+        document.getElementById('motionSensitivity').addEventListener('input', (e) => {
+          session.motionSensitivity = parseInt(e.target.value, 10) || 5;
+          document.getElementById('motionSensVal').textContent = String(session.motionSensitivity);
+        });
+
+        document.querySelectorAll('.lb-period-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.lbPeriod = btn.dataset.period;
+            renderLeaderboard();
+            if (window.lucide) lucide.createIcons();
+          });
+        });
+
+        document.getElementById('toggleVerifiedOnly').addEventListener('change', (e) => {
+          state.lbVerifiedOnly = e.target.checked;
+          renderLeaderboard();
+          if (window.lucide) lucide.createIcons();
+        });
+
+        document.getElementById('btnClearDemo').addEventListener('click', () => {
+          state.showDemoFriends = false;
+          saveState();
+          renderLeaderboard();
+          if (window.lucide) lucide.createIcons();
+          showToast('Sample friends hidden.');
+        });
+
+        document.getElementById('btnRestoreDemo').addEventListener('click', () => {
+          state.showDemoFriends = true;
+          saveState();
+          renderLeaderboard();
+          if (window.lucide) lucide.createIcons();
+          showToast('Sample friends restored.');
+        });
+
+        const handleSoundToggle = () => {
+          state.soundEnabled = !state.soundEnabled;
+          saveState();
+          renderHeader();
+          if (window.lucide) lucide.createIcons();
+          showToast(state.soundEnabled ? 'Sound on' : 'Sound muted');
+        };
+        document.getElementById('btnSoundToggle').addEventListener('click', handleSoundToggle);
+        document.getElementById('btnCounterSound').addEventListener('click', handleSoundToggle);
+
+        const toggleShareSet = document.getElementById('toggleShareSet');
+        if (toggleShareSet) {
+          toggleShareSet.addEventListener('change', updateReviewPrivacyLabel);
+        }
+
+        const modalShare = document.getElementById('modalShare');
+        const openGroupsModal = () => {
+          renderGroupsModal();
+          document.getElementById('newGroupNameInput').value = '';
+          document.getElementById('joinGroupCodeInput').value = '';
+          document.getElementById('importCodeInput').value = '';
+          modalShare.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        };
+        document.getElementById('btnOpenShare').addEventListener('click', openGroupsModal);
+        document.getElementById('btnAddGroupQuick').addEventListener('click', openGroupsModal);
+        document.getElementById('btnCloseShare').addEventListener('click', () => {
+          modalShare.classList.add('hidden');
+        });
+        modalShare.addEventListener('click', (e) => {
+          if (e.target === modalShare) modalShare.classList.add('hidden');
+        });
+
+        document.getElementById('btnCopyDirectFriendLink').addEventListener('click', () => {
+          copyFriendLink();
+        });
+
+        document.getElementById('btnCopyActiveGroupInvite').addEventListener('click', () => {
+          if (state.activeGroup === 'DIRECT') {
+            copyFriendLink();
+            return;
+          }
+          const g = state.groups.find(x => x.code === state.activeGroup);
+          if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
+        });
+
+        document.getElementById('btnCreateGroup').addEventListener('click', async () => {
+          const nameInput = document.getElementById('newGroupNameInput');
+          const rawName = (nameInput.value || '').trim();
+          if (!rawName) {
+            showToast('Enter a group name first (e.g. Gym Crew).', true);
+            return;
+          }
+          if (!isSupabaseConfigured()) { showToast('The online scoreboard is not connected yet.', true); return; }
+          const btn = document.getElementById('btnCreateGroup');
+          btn.disabled = true;
+          try {
+            await syncCloud(true);
+            const g = await rpc('rr_group', { p_action: 'create', p_value: rawName });
+            state.groups.push(g);
+            state.activeGroup = g.code;
+            nameInput.value = '';
+            saveState();
+            renderGroupsModal();
+            renderAll();
+            showToast(`Created "${g.name}"! Copy its Invite link to add friends.`);
+          } catch (e) {
+            showToast(errorText(e), true);
+          }
+          btn.disabled = false;
+        });
+
+        document.getElementById('btnJoinGroup').addEventListener('click', async () => {
+          const input = document.getElementById('joinGroupCodeInput');
+          const invite = parseInvite(input.value);
+          if (!invite) { showToast('Paste an invite link or code first.', true); return; }
+          const got = await acceptInvite(invite);
+          if (!got) return;
+          input.value = '';
+          renderGroupsModal();
+          showToast(invite.type === 'friend' ? `Linked with ${got.name}!` : `Joined ${got.name}!`);
+        });
+
+        document.getElementById('btnCopyCode').addEventListener('click', () => {
+          copyTextToClipboard(document.getElementById('exportCodeInput').value, 'Score code copied!');
+        });
+
+        document.getElementById('btnImportCode').addEventListener('click', () => {
+          const code = document.getElementById('importCodeInput').value;
+          if (importFriendCode(code)) {
+            modalShare.classList.add('hidden');
+            state.activeTab = 'leaderboard';
+            renderAll();
+          }
+        });
+
+        const modalComments = document.getElementById('modalComments');
+        document.getElementById('btnCloseComments').addEventListener('click', () => {
+          modalComments.classList.add('hidden');
+          state.activeCommentTarget = null;
+        });
+        modalComments.addEventListener('click', (e) => {
+          if (e.target === modalComments) {
+            modalComments.classList.add('hidden');
+            state.activeCommentTarget = null;
+          }
+        });
+        document.getElementById('btnModalLikeToggle').addEventListener('click', () => {
+          if (state.activeCommentTarget) toggleHeartSet(state.activeCommentTarget.setId);
+        });
+        document.getElementById('btnPostComment').addEventListener('click', () => submitComment());
+        document.getElementById('commentInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            submitComment();
+          }
+        });
+        document.querySelectorAll('.quick-cheer-btn').forEach(btn => {
+          btn.addEventListener('click', () => submitComment(btn.dataset.cheer));
+        });
+
+        const modalProfile = document.getElementById('modalProfile');
+        document.getElementById('btnOpenProfile').addEventListener('click', () => {
+          document.getElementById('profileModalTitle').textContent = 'Your Player Profile';
+          document.getElementById('profileModalSub').textContent = 'Shown to friends on the shared leaderboard.';
+          document.getElementById('profileNameInput').value = state.user.name === 'You' ? '' : state.user.name;
+          renderColorPicker(state.user.color);
+          modalProfile.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        });
+        document.getElementById('btnCloseProfile').addEventListener('click', () => {
+          modalProfile.classList.add('hidden');
+        });
+        modalProfile.addEventListener('click', (e) => {
+          if (e.target === modalProfile) modalProfile.classList.add('hidden');
+        });
+        document.getElementById('btnSaveProfile').addEventListener('click', () => {
+          const nameVal = document.getElementById('profileNameInput').value.trim();
+          state.user.name = nameVal || 'You';
+          state.user.color = document.getElementById('colorPicker').dataset.selected || 'orange';
+          saveState();
+          syncCloud(true);
+          modalProfile.classList.add('hidden');
+          renderAll();
+          showToast('Profile saved!');
+        });
+      }
+
+      function wireProfileExtras() {
+        const modalProfile = document.getElementById('modalProfile');
+        document.getElementById('btnCopyBackup').addEventListener('click', () => {
+          copyTextToClipboard(getBackupCode(), 'Backup code copied. Keep it private.');
+        });
+        document.getElementById('btnRestore').addEventListener('click', async () => {
+          const input = document.getElementById('restoreInput');
+          if (state.user.sets.length && !confirm('This replaces the profile and sets on this phone. Continue?')) return;
+          if (await restoreBackup(input.value)) {
+            input.value = '';
+            modalProfile.classList.add('hidden');
+            showToast(`Welcome back, ${state.user.name}!`);
+          }
+        });
+        document.getElementById('btnDeleteMe').addEventListener('click', async () => {
+          if (!confirm('Delete your profile, scores and comments for good? This cannot be undone.')) return;
+          try {
+            if (isSupabaseConfigured()) await rpc('rr_delete_me', {});
+          } catch (e) {
+            if (e.message !== 'Not signed in') { showToast(errorText(e), true); return; }
+          }
+          Object.keys(localStorage).filter(k => k.startsWith('reprival_')).forEach(k => localStorage.removeItem(k));
+          location.reload();
+        });
+      }
+
+      async function handlePendingInvite() {
+        if (!state.pendingInvite) return;
+        const isFriend = state.pendingInvite.type === 'friend';
+        const got = await acceptInvite(state.pendingInvite);
+        if (!got) return;
+        state.activeTab = 'leaderboard';
+        renderAll();
+        const msg = isFriend ? `Linked 1-on-1 with ${got.name}!` : `Welcome to ${got.name}!`;
+        if (state.user.name !== 'You') { showToast(msg); return; }
+        document.getElementById('profileModalTitle').textContent = msg;
+        document.getElementById('profileModalSub').textContent = 'Pick your display name so friends recognize you on the leaderboard.';
+        document.getElementById('profileNameInput').value = '';
+        renderColorPicker(state.user.color);
+        document.getElementById('modalProfile').classList.remove('hidden');
+      }
+
+      // -------------------- INIT --------------------
+      loadState();
+      wireEvents();
+      wireProfileExtras();
+      document.getElementById('debounceSelect').value = String(state.debounceMs);
+      const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      if (isIos && !navigator.standalone) document.getElementById('iosHint').classList.remove('hidden');
+      saveState();
+      renderAll();
+      if (state.pendingInvite) handlePendingInvite(); else syncCloud(true);
+      window.addEventListener('hashchange', () => { if (readInviteFromUrl()) handlePendingInvite(); });
+      const refresh = () => { if (state.pendingInvite) handlePendingInvite(); else syncCloud(true); };
+      window.addEventListener('online', refresh);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (state.counterOpen) { session.wakeLock = null; requestWakeLock(); } else refresh();
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
