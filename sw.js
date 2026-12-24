@@ -1,10 +1,10 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v3';
+const CACHE = 'reprival-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
   './vendor/app.css', './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   // Only tidy RepRival's own caches: other apps on the same github.io address share this storage.
@@ -15,7 +15,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(fetch(e.request).then((res) => {
+  // no-cache: always ask GitHub if there is a newer file, so updates show up right away
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
     return res;
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true }))
