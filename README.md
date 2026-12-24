@@ -7,6 +7,8 @@ Workout counter and private leaderboard for friends and coworkers. Installable w
 - `sw.js`: offline support. Bump the version in `CACHE` whenever files change.
 - `supabase_setup.sql`: the database, already applied to the Supabase project named "Meal planner"
 
+- `supabase/functions/reprival-push/`: the notification sender (a Supabase Edge Function, already deployed). It makes its own signing key on first use and keeps it in the database.
+
 ## Hosting
 GitHub Pages: Settings > Pages > Deploy from a branch > `main`, `/ (root)`.
 

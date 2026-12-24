@@ -1,5 +1,5 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v7';
+const CACHE = 'reprival-v8';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/app.css', './vendor/fonts/barlow-condensed-latin-600-normal.woff2', './vendor/fonts/barlow-condensed-latin-700-normal.woff2', './vendor/fonts/barlow-latin-400-normal.woff2', './vendor/fonts/barlow-latin-500-normal.woff2', './vendor/fonts/barlow-latin-600-normal.woff2', './vendor/fonts/barlow-latin-700-normal.woff2',
    './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
@@ -22,4 +22,27 @@ self.addEventListener('fetch', (e) => {
     return res;
   }).catch(async () => (await caches.match(e.request, { ignoreSearch: true }))
       || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
+});
+
+// ---------- notifications ----------
+self.addEventListener('push', (e) => {
+  let msg = {};
+  try { msg = e.data.json(); } catch (err) {}
+  const hour = new Date().getHours();
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(msg.title || 'RepRival', {
+      body: msg.body || 'Something changed on the leaderboard.',
+      icon: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
+      silent: hour < 7 || hour >= 22, // someone else's 5 am set shouldn't wake you
+    }),
+    self.clients.matchAll({ type: 'window' }).then((all) => all.forEach((c) => c.postMessage('refresh'))),
+  ]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((all) => {
+    const open = all.find((c) => c.url.startsWith(self.registration.scope));
+    return open ? open.focus() : self.clients.openWindow('./');
+  }));
 });

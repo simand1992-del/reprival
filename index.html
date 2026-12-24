@@ -236,6 +236,7 @@
     .chip { flex-shrink: 0; min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--text-secondary); border: 1px solid transparent; }
     .chip.on { color: var(--text-primary); background: var(--bg-card-hover); border-color: var(--border-strong); }
     .seg.hidden, .icon-btn.hidden, .chip.hidden { display: none; }
+    .tap-pad.waiting, .tap-pad.waiting:active { cursor: default; transform: none; box-shadow: var(--shadow-card); border-color: var(--border-strong); }
     .tab-on { background: var(--selected); color: var(--text-primary); }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border-radius: 12px; color: var(--text-secondary); }
 
@@ -328,6 +329,14 @@
 
       <!-- Where you stand against the next person up -->
       <div id="raceCard" class="!mt-0"></div>
+
+      <div id="pushOffer" class="hidden app-card rounded-xl p-4">
+        <p id="pushOfferText" class="text-base font-semibold text-main"></p>
+        <div class="flex gap-2 mt-3">
+          <button id="btnPushYes" type="button" class="flex-1 min-h-[44px] rounded-xl btn-secondary text-base font-semibold">Notify me</button>
+          <button id="btnPushNo" type="button" class="min-h-[44px] px-4 text-base font-semibold text-sub">Not now</button>
+        </div>
+      </div>
 
       <div>
         <div class="flex items-baseline justify-between gap-3 mb-2.5">
@@ -556,6 +565,7 @@
           <div id="liveCount" class="text-[108px] sm:text-[150px] display text-main tabular-nums leading-none">0</div>
           <div id="padTarget" class="hidden mt-2 text-xl font-semibold text-main"></div>
           <div id="padPrompt" class="mt-4 text-sm sm:text-base font-semibold text-brand">Tap anywhere here with your nose (or press Space)</div>
+          <button id="btnStartSet" type="button" class="hidden pointer-events-auto mt-6 w-64 max-w-full min-h-[72px] rounded-2xl btn-primary text-3xl display">Start</button>
         </div>
 
         <div class="absolute bottom-4 left-4 right-4 flex items-center justify-center text-xs pointer-events-none">
@@ -835,6 +845,12 @@
       </button>
 
       <div class="space-y-2 pt-4" style="border-top: 1px solid var(--border-subtle);">
+        <div class="text-xs font-bold text-main">Notifications</div>
+        <p id="pushNote" class="text-[13px] text-sub"></p>
+        <button id="btnPush" type="button" class="w-full min-h-[44px] rounded-xl btn-secondary font-bold text-sm"></button>
+      </div>
+
+      <div class="space-y-2 pt-4" style="border-top: 1px solid var(--border-subtle);">
         <div class="grid grid-cols-2 gap-2">
           <button id="btnThemeToggle" type="button" class="min-h-[44px] rounded-xl btn-secondary flex items-center justify-center gap-2 text-sm font-semibold">
             <i id="iconTheme" data-lucide="sun" class="w-4 h-4"></i><span id="labelTheme"></span>
@@ -905,7 +921,7 @@
           defaultMode: 'touch',
           subtitle: 'Standard, Wide, or Diamond grip',
           touchLabel: 'Nose Tap',
-          touchTip: 'Lay phone flat under chest & touch with your nose on each rep.',
+          touchTip: 'Lay the phone flat under your chest and touch it with your nose.',
           pacerTip: 'Hands-free beep pacer — match the beat and tap Done when you stop.',
           motionTip: 'Best with Nose Tap, or use accelerometer on a mobile browser.',
           manualTip: 'Type push-ups done away from your phone (Self-Reported).',
@@ -1067,6 +1083,9 @@
         timestamps: [],
         startTime: null,
         lastRepTime: 0,
+        armed: false,        // screen taps only count once this is true
+        countdown: 0,
+        countdownTimer: null,
         timerInterval: null,
         // Plank hold timer state
         plankRunning: false,
@@ -1240,6 +1259,96 @@
         syncCloud(true);
       }
 
+      // -------------------- NOTIFICATIONS --------------------
+      // 'unsupported' | 'install' (iPhone browser tab) | 'blocked' | 'on' | 'off'
+      function pushStatus() {
+        const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+          return ios && !navigator.standalone ? 'install' : 'unsupported';
+        }
+        if (Notification.permission === 'denied') return 'blocked';
+        return Notification.permission === 'granted' && state.pushOn ? 'on' : 'off';
+      }
+
+      async function savePush(sub) {
+        const j = sub.toJSON();
+        await rpc('rr_push', { p_action: 'on', p_endpoint: sub.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      }
+
+      async function turnOnPush() {
+        // Ask first: iPhone only allows the question straight after a tap
+        const answer = await Notification.requestPermission();
+        if (answer !== 'granted') {
+          if (answer === 'denied') showToast('Notifications are blocked. You can allow them in your phone settings.', true);
+          return renderAll();
+        }
+        try {
+          if (!state.syncTried || !state.cloudConnected) await syncCloud(true);
+          const reg = await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            const res = await fetch(`${SUPABASE_CONFIG.url}/functions/v1/reprival-push`);
+            const { key } = await res.json();
+            const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+            sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+          }
+          await savePush(sub);
+          state.pushOn = true;
+          saveState();
+          showToast('Notifications are on. A test one is on its way.');
+        } catch (e) {
+          showToast(e && e.refused ? e.message : 'Could not turn on notifications. Check your connection and try again.', true);
+        }
+        renderAll();
+      }
+
+      async function turnOffPush() {
+        state.pushOn = false;
+        saveState();
+        renderAll();
+        showToast('Notifications are off.');
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (!sub) return;
+          await rpc('rr_push', { p_action: 'off', p_endpoint: sub.endpoint });
+          await sub.unsubscribe();
+        } catch (e) {}
+      }
+
+      // Phones can swap their push address, and a restored profile needs its own, so confirm it on every start
+      async function refreshPush() {
+        if (pushStatus() !== 'on') return;
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) await savePush(sub);
+          else { state.pushOn = false; saveState(); renderAll(); }
+        } catch (e) {}
+      }
+
+      function renderPush() {
+        const status = pushStatus();
+        const btn = document.getElementById('btnPush');
+        const note = document.getElementById('pushNote');
+        btn.textContent = status === 'on' ? 'Turn off notifications' : 'Turn on notifications';
+        btn.classList.toggle('hidden', !['on', 'off'].includes(status));
+        note.textContent = {
+          on: 'On. You get a nudge when someone passes your week or beats your best set.',
+          off: 'Get a nudge when someone passes your week or beats your best set.',
+          install: 'On iPhone, add RepRival to your Home Screen and open it from there to get notifications.',
+          blocked: 'Notifications are blocked for RepRival. Allow them in your phone settings, then come back.',
+          unsupported: 'This browser can\'t show notifications.'
+        }[status];
+
+        // Offer it on the home screen once there is someone to be passed by
+        const race = getRace();
+        const offer = document.getElementById('pushOffer');
+        const show = status === 'off' && race && !state.pushAsked;
+        offer.classList.toggle('hidden', !show);
+        if (show) document.getElementById('pushOfferText').textContent = `Want to know when ${shortName(race.rival.name)} passes you?`;
+      }
+
       // Moves this profile to another phone, or from Safari into the Home Screen app.
       function getBackupCode() {
         return 'RRB:' + btoa(JSON.stringify([state.user.id, state.user.secret]));
@@ -1267,6 +1376,7 @@
           if (!hadScores) rpc('rr_delete_me', old).catch(() => {}); // drop the empty starter profile
           await syncCloud(true);
           if (state.groups[0]) state.activeGroup = state.groups[0].code;
+          refreshPush();
           saveState();
           renderAll();
           return true;
@@ -1341,6 +1451,8 @@
               state.cloudPlayers = parsed.cloudPlayers || [];
               state.activeGroup = parsed.activeGroup || 'DIRECT';
               state.seenAt = parsed.seenAt || 0;
+              state.pushOn = Boolean(parsed.pushOn);
+              state.pushAsked = Boolean(parsed.pushAsked);
               Object.assign(state.reactions, parsed.reactions || {});
             } else {
               // Older test versions: keep the name, colour and logged sets
@@ -1380,6 +1492,8 @@
             cloudPlayers: state.cloudPlayers,
             activeGroup: state.activeGroup,
             seenAt: state.leavingAt || state.seenAt || 0,
+            pushOn: Boolean(state.pushOn),
+            pushAsked: Boolean(state.pushAsked),
             reactions: state.reactions,
             friends: state.friends,
             soundEnabled: state.soundEnabled,
@@ -1707,6 +1821,47 @@
         setTimeout(() => pad.classList.remove('pulsing'), 110);
       }
 
+      // Start button: a 3 second countdown to get into position, then taps count.
+      // Stops a hand on the screen from counting as rep one.
+      function startSet() {
+        if (session.armed || session.countdownTimer) return;
+        session.countdown = 3;
+        playTone(440, 0.12, 'sine');
+        session.countdownTimer = setInterval(() => {
+          session.countdown -= 1;
+          if (session.countdown > 0) {
+            playTone(440, 0.12, 'sine');
+          } else {
+            cancelCountdown();
+            session.armed = true;
+            session.lastRepTime = Date.now();
+            playTone(880, 0.3, 'triangle');
+            if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) {} }
+          }
+          updateLiveReadout();
+        }, 1000);
+        updateLiveReadout();
+      }
+
+      function cancelCountdown() {
+        clearInterval(session.countdownTimer);
+        session.countdownTimer = null;
+        session.countdown = 0;
+      }
+
+      function renderStart() {
+        const waiting = state.activeMode === 'touch' && !session.armed;
+        const counting = Boolean(session.countdownTimer);
+        document.getElementById('btnStartSet').classList.toggle('hidden', !waiting || counting);
+        document.getElementById('tapPad').classList.toggle('waiting', waiting);
+        if (counting) document.getElementById('liveCount').textContent = String(session.countdown);
+        if (state.activeMode !== 'touch') return;
+        document.getElementById('padBadgeText').textContent = counting ? 'Get into position' : (waiting ? 'Not counting yet' : 'Counting');
+        document.getElementById('padPrompt').textContent = counting ? 'Taps don\'t count yet'
+          : (waiting ? 'Press Start, then get into position'
+            : (state.activeExercise === 'pushups' ? 'Touch anywhere with your nose' : 'Tap anywhere on every rep'));
+      }
+
       function registerRep(bypassDebounce) {
         const now = Date.now();
         if (!bypassDebounce && now - session.lastRepTime < state.debounceMs) {
@@ -1732,6 +1887,8 @@
         }
         stopPacer();
         stopPlankTimer();
+        cancelCountdown();
+        session.armed = false;
         session.reps = 0;
         session.usedPacer = false;
         session.timestamps = [];
@@ -1784,6 +1941,7 @@
           statusEl.className = 'flex items-center gap-1.5 text-sub font-semibold';
           statusEl.innerHTML = '<span>Self-Reported</span>';
         }
+        renderStart();
         if (window.lucide) lucide.createIcons();
       }
 
@@ -1808,6 +1966,7 @@
           return;
         }
         session.pacerActive = true;
+        session.armed = true;
         const btn = document.getElementById('btnTogglePacer');
         btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause Pacer';
         btn.className = 'px-4 py-2 rounded-xl badge-warn font-bold text-xs transition flex items-center gap-1.5';
@@ -1883,6 +2042,7 @@
 
         const startListening = () => {
           session.motionActive = true;
+          session.armed = true;
           session.motionGotEvent = false;
           session.motionPeakArmed = true;
           window.addEventListener('devicemotion', handleDeviceMotion);
@@ -1921,6 +2081,8 @@
 
       // -------------------- DONE -> REVIEW & ADJUST MODAL --------------------
       function openReviewModal() {
+        cancelCountdown();
+        session.armed = false; // Keep Going asks for Start again
         stopPacer();
         stopMotionSensor();
         stopPlankTimer();
@@ -2427,6 +2589,7 @@
 
       function renderWorkoutHub() {
         renderRace();
+        renderPush();
         renderWeek();
         const container = document.getElementById('exerciseSelector');
         container.innerHTML = Object.values(EXERCISES).map(ex => {
@@ -2598,11 +2761,11 @@
           if (state.activeMode === 'motion') {
             motionControls.classList.remove('hidden');
             tipText.textContent = ex.motionTip;
-            padPrompt.textContent = 'Motion counts automatically (or tap here)';
+            padPrompt.textContent = 'Press Enable Motion above';
           } else if (state.activeMode === 'pacer') {
             pacerControls.classList.remove('hidden');
             tipText.textContent = ex.pacerTip;
-            padPrompt.textContent = 'Press Start Pacer above — or tap pad manually';
+            padPrompt.textContent = 'Press Start Pacer above';
           } else {
             tipText.textContent = ex.touchTip;
             padPrompt.textContent = state.activeExercise === 'pushups'
@@ -3176,6 +3339,8 @@
           btn.addEventListener('click', () => {
             stopPacer();
             stopMotionSensor();
+            cancelCountdown();
+            if (session.reps === 0) session.armed = false;
             state.activeMode = btn.dataset.mode;
             renderCounterPage();
             if (window.lucide) lucide.createIcons();
@@ -3184,11 +3349,13 @@
 
         // Tap pad: Plank toggles start/pause timer; Rep exercises count a rep
         const tapPad = document.getElementById('tapPad');
+        document.getElementById('btnStartSet').addEventListener('click', startSet);
         tapPad.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('#btnStartSet')) return;
           e.preventDefault();
           if (EXERCISES[state.activeExercise].type === 'timer') {
             togglePlankTimer();
-          } else {
+          } else if (session.armed) {
             registerRep(false);
           }
         });
@@ -3201,8 +3368,10 @@
             e.preventDefault();
             if (EXERCISES[state.activeExercise].type === 'timer') {
               togglePlankTimer();
-            } else {
+            } else if (session.armed) {
               registerRep(false);
+            } else if (state.activeMode === 'touch' && !e.repeat) {
+              startSet();
             }
           }
         });
@@ -3238,6 +3407,8 @@
           if (EXERCISES[state.activeExercise].type !== 'timer' && session.reps > 0) {
             startTimerIfNeeded();
           }
+          updateLiveReadout();
+          if (window.lucide) lucide.createIcons();
         });
         document.getElementById('btnDiscardSet').addEventListener('click', () => {
           showToast('Set discarded.');
@@ -3453,6 +3624,14 @@
         document.getElementById('btnCopyBackup').addEventListener('click', () => {
           copyTextToClipboard(getBackupCode(), 'Backup code copied. Keep it private.');
         });
+        document.getElementById('btnPush').addEventListener('click', () => pushStatus() === 'on' ? turnOffPush() : turnOnPush());
+        document.getElementById('btnPushYes').addEventListener('click', turnOnPush);
+        document.getElementById('btnPushNo').addEventListener('click', () => {
+          state.pushAsked = true;
+          saveState();
+          renderPush();
+          showToast('You can turn it on later in your profile.');
+        });
         document.getElementById('btnRestore').addEventListener('click', async () => {
           const input = document.getElementById('restoreInput');
           if (state.user.sets.length && !confirm('This replaces the profile and sets on this phone. Continue?')) return;
@@ -3470,6 +3649,7 @@
             if (e.message !== 'Not signed in') { showToast(errorText(e), true); return; }
           }
           state.deleted = true;
+          try { const sub = await (await navigator.serviceWorker.getRegistration()).pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
           Object.keys(localStorage).filter(k => k.startsWith('reprival_')).forEach(k => localStorage.removeItem(k));
           location.reload();
         });
@@ -3500,7 +3680,8 @@
       if (isIos && !navigator.standalone) document.getElementById('iosHint').classList.remove('hidden');
       saveState();
       renderAll();
-      if (state.pendingInvite) handlePendingInvite(); else syncCloud(true);
+      (state.pendingInvite ? handlePendingInvite() : syncCloud(true)).then(refreshPush);
+      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => { if (!state.counterOpen) syncCloud(true); });
       window.addEventListener('hashchange', () => { if (readInviteFromUrl()) handlePendingInvite(); });
       const refresh = () => { if (state.pendingInvite) handlePendingInvite(); else syncCloud(true); };
       window.addEventListener('online', refresh);

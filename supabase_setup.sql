@@ -230,3 +230,158 @@ revoke all on function public.rr_sync(text,text,text,text,jsonb,text[]), public.
   public.rr_friend(text,text,text,text), public.rr_react(text,text,text,text,text), public.rr_delete_me(text,text) from public, authenticated;
 grant execute on function public.rr_sync(text,text,text,text,jsonb,text[]), public.rr_group(text,text,text,text),
   public.rr_friend(text,text,text,text), public.rr_react(text,text,text,text,text), public.rr_delete_me(text,text) to anon;
+-- ---------- notifications ----------
+create extension if not exists pg_net;
+
+create table reprival.push_subs (
+  endpoint text primary key,
+  player_id text not null references reprival.players on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+create index on reprival.push_subs (player_id);
+create table reprival.push_key (id int primary key default 1 check (id = 1), public_key text not null, private_jwk jsonb not null);
+create table reprival.notices (
+  id bigint generated always as identity primary key,
+  player_id text not null references reprival.players on delete cascade,
+  actor_id text references reprival.players on delete cascade,
+  title text not null,
+  body text not null,
+  endpoint text,                       -- null = every phone this player turned on
+  created_at timestamptz not null default now(),
+  sent_at timestamptz
+);
+create index on reprival.notices (player_id, created_at desc);
+create index on reprival.notices (actor_id);
+create index on reprival.notices (created_at) where sent_at is null;
+alter table reprival.push_subs enable row level security;
+alter table reprival.push_key enable row level security;
+alter table reprival.notices enable row level security;
+
+-- Wakes the sender. It takes no input, so calling it can only deliver what is already waiting.
+create function reprival.wake_sender() returns void
+language plpgsql set search_path = '' as $$
+begin
+  perform net.http_post(url := 'https://ugdqpnyvqdwurzvfmsjc.supabase.co/functions/v1/reprival-push', body := '{}'::jsonb);
+exception when others then null;  -- a notification problem must never stop a set from saving
+end $$;
+
+create function reprival.score_text(p_exercise text, p_n bigint) returns text
+language sql immutable set search_path = '' as $$
+  select case when p_exercise <> 'plank' then p_n::text when p_n < 60 then p_n || 's'
+              else (p_n / 60) || 'm ' || lpad((p_n % 60)::text, 2, '0') || 's' end
+$$;
+
+-- After sets are saved: tell anyone who was just passed.
+create function reprival.after_sets() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_actor text; v_name text; v_new bigint; v_total bigint; v_theirs bigint; r record; b record; v_any boolean := false;
+begin
+  select n.player_id into v_actor from new_sets n limit 1;
+  -- Old sets arriving late (a phone that was offline for days) are not news
+  if v_actor is null or not exists (select 1 from new_sets n where n.done_at > now() - interval '1 day') then return null; end if;
+  select split_part(trim(name), ' ', 1) into v_name from reprival.players where id = v_actor;
+  select coalesce(sum(n.reps), 0) into v_new from new_sets n where n.exercise <> 'plank' and n.done_at > now() - interval '7 days';
+  select coalesce(sum(s.reps), 0) into v_total from reprival.sets s
+    where s.player_id = v_actor and s.exercise <> 'plank' and s.done_at > now() - interval '7 days';
+
+  for r in select v.id from reprival.visible(v_actor) as v(id) where v.id <> v_actor
+      and exists (select 1 from reprival.push_subs p where p.player_id = v.id)
+      and not exists (select 1 from reprival.notices x where x.player_id = v.id and x.actor_id = v_actor and x.created_at > now() - interval '30 minutes')
+      and (select count(*) from reprival.notices x where x.player_id = v.id and x.actor_id is not null and x.created_at > now() - interval '1 day') < 6
+  loop
+    select coalesce(sum(s.reps), 0) into v_theirs from reprival.sets s
+      where s.player_id = r.id and s.exercise <> 'plank' and s.done_at > now() - interval '7 days';
+    if v_theirs > 0 and v_total > v_theirs and v_total - v_new <= v_theirs then
+      insert into reprival.notices (player_id, actor_id, title, body)
+      values (r.id, v_actor, v_name || ' just passed you',
+              v_total || ' reps to your ' || v_theirs || ' this week. Time for a set?');
+      v_any := true;
+      continue;
+    end if;
+    -- Not passed for the week, but maybe your best set was beaten
+    select n.exercise, max(n.reps) as reps, t.best into b
+      from new_sets n
+      join lateral (select max(s.reps) as best from reprival.sets s where s.player_id = r.id and s.exercise = n.exercise) t on t.best is not null
+      where not n.flagged and n.done_at > now() - interval '1 day'
+      group by n.exercise, t.best
+      having max(n.reps) > t.best
+        and coalesce((select max(s.reps) from reprival.sets s where s.player_id = v_actor and s.exercise = n.exercise
+                      and s.id not in (select id from new_sets)), 0) <= t.best
+      limit 1;
+    if found then
+      insert into reprival.notices (player_id, actor_id, title, body)
+      values (r.id, v_actor,
+              v_name || ' beat your best ' || case b.exercise when 'pushups' then 'push-ups' when 'pullups' then 'pull-ups' when 'situps' then 'sit-ups' else b.exercise end,
+              reprival.score_text(b.exercise, b.reps) || ' to your ' || reprival.score_text(b.exercise, b.best) || '. Want it back?');
+      v_any := true;
+    end if;
+  end loop;
+  if v_any then perform reprival.wake_sender(); end if;
+  return null;
+exception when others then
+  raise warning 'reprival notice failed: %', sqlerrm;
+  return null;
+end $$;
+create trigger after_sets after insert on reprival.sets referencing new table as new_sets
+  for each statement execute function reprival.after_sets();
+
+-- The app calls this to turn notifications on or off for one phone.
+create function public.rr_push(p_id text, p_secret text, p_action text, p_endpoint text, p_p256dh text default null, p_auth text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_known boolean;
+begin
+  perform reprival.auth(p_id, p_secret);
+  if p_action = 'off' then
+    delete from reprival.push_subs where endpoint = p_endpoint and player_id = p_id;
+    return;
+  end if;
+  -- Only the real browser push services, so the sender can't be pointed anywhere else
+  if p_endpoint !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)/' or char_length(p_endpoint) > 1000
+     or coalesce(p_p256dh, '') !~ '^[A-Za-z0-9_-]{80,100}$' or coalesce(p_auth, '') !~ '^[A-Za-z0-9_-]{16,40}$' then
+    raise exception 'This browser is not supported for notifications';
+  end if;
+  v_known := exists (select 1 from reprival.push_subs where endpoint = p_endpoint and player_id = p_id);
+  insert into reprival.push_subs (endpoint, player_id, p256dh, auth) values (p_endpoint, p_id, p_p256dh, p_auth)
+    on conflict (endpoint) do update set player_id = excluded.player_id, p256dh = excluded.p256dh, auth = excluded.auth;
+  delete from reprival.push_subs where player_id = p_id and endpoint not in
+    (select endpoint from reprival.push_subs where player_id = p_id order by created_at desc limit 5);
+  if not v_known and (select count(*) from reprival.notices where player_id = p_id and actor_id is null and created_at > now() - interval '1 hour') < 3 then
+    insert into reprival.notices (player_id, title, body, endpoint) values (p_id, 'Notifications are on', 'You''ll hear from us when someone passes you.', p_endpoint);
+    perform reprival.wake_sender();
+  end if;
+end $$;
+
+-- ---------- only the sender can call these ----------
+create function public.rr_push_key(p_public text default null, p_private jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_public is not null then
+    insert into reprival.push_key (public_key, private_jwk) values (p_public, p_private) on conflict do nothing;
+  end if;
+  return (select jsonb_build_object('public', public_key, 'private', private_jwk) from reprival.push_key);
+end $$;
+
+create function public.rr_push_claim() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb;
+begin
+  delete from reprival.notices where created_at < now() - interval '7 days';
+  with due as (
+    update reprival.notices set sent_at = now() where id in
+      (select id from reprival.notices where sent_at is null and created_at > now() - interval '1 hour' order by id limit 50 for update skip locked)
+    returning *)
+  select jsonb_agg(jsonb_build_object('title', d.title, 'body', d.body, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
+    into v from due d join reprival.push_subs s on s.player_id = d.player_id and (d.endpoint is null or d.endpoint = s.endpoint);
+  return coalesce(v, '[]');
+end $$;
+
+create function public.rr_push_drop(p_endpoint text) returns void
+language sql security definer set search_path = '' as $$ delete from reprival.push_subs where endpoint = p_endpoint $$;
+
+revoke all on all functions in schema reprival from public, anon, authenticated;
+revoke all on function public.rr_push(text,text,text,text,text,text), public.rr_push_key(text,jsonb), public.rr_push_claim(), public.rr_push_drop(text) from public, anon, authenticated;
+grant execute on function public.rr_push(text,text,text,text,text,text) to anon;
+grant execute on function public.rr_push_key(text,jsonb), public.rr_push_claim(), public.rr_push_drop(text) to service_role;
