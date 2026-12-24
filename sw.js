@@ -1,6 +1,6 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v5';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png',
+const CACHE = 'reprival-v6';
+const ASSETS = ['./', './index.html', './manifest.json', './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/app.css', './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
 
 self.addEventListener('install', (e) => {
