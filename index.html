@@ -1351,13 +1351,16 @@
 
       // Moves this profile to another phone, or from Safari into the Home Screen app.
       function getBackupCode() {
-        return 'RRB:' + btoa(JSON.stringify([state.user.id, state.user.secret]));
+        return btoa(JSON.stringify([state.user.id, state.user.secret]));
       }
 
       async function restoreBackup(raw) {
         let id, secret;
         try {
-          [id, secret] = JSON.parse(atob(String(raw).trim().replace(/^RRB:/, '')));
+          // Phones can add spaces, line breaks or a changed prefix when pasting, and older codes start
+          // with "RRB:". The code itself always begins with WyJ, so pick out just that part.
+          const code = decodeURIComponent(String(raw)).replace(/[^A-Za-z0-9+/=:]/g, '').match(/WyJ[A-Za-z0-9+/]+=*/);
+          [id, secret] = JSON.parse(atob(code[0]));
           if (typeof id !== 'string' || typeof secret !== 'string' || secret.length < 32) throw new Error();
         } catch (e) {
           showToast('That is not a valid backup code.', true);
