@@ -420,7 +420,7 @@
         <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-sm font-bold text-main">Reps, last 7 days</h3>
-            <p class="text-xs text-sub">Plank is left out</p>
+            <p class="text-xs text-sub">Timed holds are left out</p>
           </div>
           <span id="chartWeekTotal" class="text-xs font-bold badge-brand px-2.5 py-1 rounded-full">0 reps</span>
         </div>
@@ -990,6 +990,23 @@
           defaultVariation: '',
           variations: []
         },
+        wallsit: {
+          id: 'wallsit',
+          name: 'Wall Sit',
+          short: 'Wall Sit',
+          type: 'timer',
+          icon: 'clock',
+          defaultMode: 'timer',
+          subtitle: 'Tap screen to start & stop hold timer',
+          touchLabel: 'Timer',
+          touchTip: 'Back flat on the wall, knees at 90 degrees.',
+          pacerTip: '',
+          motionTip: '',
+          manualTip: '',
+          minFairPaceSec: 0,
+          defaultVariation: '',
+          variations: []
+        },
         pullups: {
           id: 'pullups',
           name: 'Pull-Ups',
@@ -1224,6 +1241,7 @@
           state.directFriends = data.friends.map(f => Object.assign(f, { name: nameOf(f.name) }));
           state.friendCode = data.friendCode;
           const mine = data.players.find(p => p.id === me);
+          data.players.forEach(p => { p.sets = p.sets.filter(x => EXERCISES[x.exercise]); }); // skip exercises newer than this version
           state.cloudPlayers = data.players.filter(p => p.id !== me).map(p => Object.assign(p, { isCloud: true, name: nameOf(p.name) }));
           ((mine && mine.sets) || []).forEach(s => {
             if (!state.user.sets.some(x => x.id === s.id) && !state.pendingDeletes.includes(s.id)) {
@@ -1383,8 +1401,8 @@
         btn.textContent = status === 'on' ? 'Turn off notifications' : 'Turn on notifications';
         btn.classList.toggle('hidden', !['on', 'off'].includes(status));
         note.textContent = {
-          on: 'On. You get a nudge when someone passes your week or beats your best set.',
-          off: 'Get a nudge when someone passes your week or beats your best set.',
+          on: 'On. You get a nudge when someone passes you in an exercise or beats your best set.',
+          off: 'Get a nudge when someone passes you in an exercise or beats your best set.',
           install: 'On iPhone, add RepRival to your Home Screen and open it from there to get notifications.',
           blocked: 'Notifications are blocked for RepRival. Allow them in your phone settings, then come back.',
           unsupported: 'This browser can\'t show notifications.'
@@ -1395,7 +1413,7 @@
         const offer = document.getElementById('pushOffer');
         const show = status === 'off' && race && !state.pushAsked;
         offer.classList.toggle('hidden', !show);
-        if (show) document.getElementById('pushOfferText').textContent = `Want to know when ${shortName(race.rival.name)} passes you?`;
+        if (show) document.getElementById('pushOfferText').textContent = `Want to know when ${race.rival ? shortName(race.rival.name) : 'someone'} passes you?`;
       }
 
       // Moves this profile to another phone, or from Safari into the Home Screen app.
@@ -1682,8 +1700,8 @@
 
         const filtered = (player.sets || []).filter(s => {
           if (exerciseFilter === 'all') {
-            // Keep All Exercises focused on rep-based exercises so plank seconds don't mix with reps
-            if (s.exercise === 'plank') return false;
+            // Keep All Exercises focused on rep-based exercises so seconds don't mix with reps
+            if (EXERCISES[s.exercise].type === 'timer') return false;
           } else {
             if (s.exercise !== exerciseFilter) return false;
             if (variationFilter && variationFilter !== 'all' && (s.variation || '') !== variationFilter) return false;
@@ -1824,7 +1842,7 @@
           promptEl.textContent = 'Paused — Tap screen to resume, or press Done below';
           badgeText.textContent = 'Timer Paused';
         } else {
-          promptEl.textContent = 'Tap anywhere on screen to start plank timer';
+          promptEl.textContent = 'Tap anywhere on screen to start the timer';
           badgeText.textContent = 'Hold Timer Ready';
         }
       }
@@ -2201,7 +2219,7 @@
           trustEl.textContent = 'Large manual addition — will be tagged Self-Reported';
           trustEl.className = 'text-center text-[13px] font-medium text-sub';
         } else if (isTimer) {
-          trustEl.textContent = 'Verified Plank Timer';
+          trustEl.textContent = 'Verified hold';
           trustEl.className = 'text-center text-[13px] font-medium text-verified';
         } else if (session.usedPacer) {
           trustEl.textContent = 'Pacer set: will be tagged Self-Reported';
@@ -2219,7 +2237,7 @@
         const isTimer = ex.type === 'timer';
         const finalCount = Math.max(0, session.reviewAdjustedCount);
         if (finalCount <= 0) {
-          showToast(isTimer ? 'Plank must be at least 1 second to save.' : 'Count must be at least 1 rep to save.', true);
+          showToast(isTimer ? 'A hold must be at least 1 second to save.' : 'Count must be at least 1 rep to save.', true);
           return;
         }
 
@@ -2237,7 +2255,7 @@
         const adjTag = diff !== 0 ? `adj ${diff > 0 ? '+' : ''}${diff}${isTimer ? 's' : ''}` : '';
         const combinedNote = [userNote, adjTag].filter(Boolean).join(' · ');
 
-        const raceBefore = getRace();
+        const raceBefore = getRace(state.activeExercise);
         const newSet = {
           id: 'set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           exercise: state.activeExercise,
@@ -2258,10 +2276,11 @@
         playSuccessChord();
 
         const displayVal = isTimer ? formatSecondsCompact(newSet.reps) : `${newSet.reps} ${ex.name}`;
+        state.raceEx = state.activeExercise; // show the race you just added to
         const passed = whoIPassed(raceBefore);
         if (passed) {
           if (typeof window.confetti === 'function') window.confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 }, colors: ['#FF7B00', '#38BDF8', '#F1F5F9'] });
-          showToast(`${displayVal} saved. You passed ${passed}!`);
+          showToast(`${displayVal} saved. You passed ${passed} in ${EXERCISES[state.activeExercise].name.toLowerCase()}!`);
         } else if (isNewPB && typeof window.confetti === 'function') {
           window.confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
           showToast(`New Personal Best! ${displayVal} saved.`);
@@ -2284,7 +2303,7 @@
           return;
         }
 
-        const raceBefore = getRace();
+        const raceBefore = getRace(state.activeExercise);
         const newSet = {
           id: 'set_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           exercise: state.activeExercise,
@@ -2306,8 +2325,9 @@
         noteInput.value = '';
         document.getElementById('manualShare').checked = true; // private is per set, not sticky
         playSuccessChord();
+        state.raceEx = state.activeExercise; // show the race you just added to
         const passed = whoIPassed(raceBefore);
-        showToast(passed ? `${reps} logged. You passed ${passed}!` : `Logged ${reps} self-reported ${EXERCISES[state.activeExercise].name}.`);
+        showToast(passed ? `${reps} logged. You passed ${passed} in ${EXERCISES[state.activeExercise].name.toLowerCase()}!` : `Logged ${reps} self-reported ${EXERCISES[state.activeExercise].name}.`);
         closeCounterPage();
       }
 
@@ -2362,7 +2382,7 @@
               verified: arr[4] === 1,
               flagged: arr[5] === 1,
               avgPace: Number(arr[6]) || null,
-              mode: exKey === 'plank' ? 'timer' : (arr[4] === 1 ? 'touch' : 'manual')
+              mode: EXERCISES[exKey].type === 'timer' ? 'timer' : (arr[4] === 1 ? 'touch' : 'manual')
             };
           });
 
@@ -2478,93 +2498,131 @@
         return days === 1 ? 'yesterday' : `${days} days ago`;
       }
 
-      // Your place this week by total reps, in the group you last looked at (or the first with company).
-      function getRace() {
+      const isTimed = id => EXERCISES[id].type === 'timer';
+      // "21 push-ups", "1 push-up", "1m 35s"
+      function amount(id, n) {
+        if (isTimed(id)) return formatSecondsCompact(n);
+        const name = EXERCISES[id].name.toLowerCase();
+        return `${n} ${n === 1 ? name.slice(0, -1) : name}`;
+      }
+
+      // The race opens on what you've done most this week, unless you switched it
+      function raceExercise() {
+        if (state.raceEx) return state.raceEx;
+        const best = Object.keys(EXERCISES)
+          .map(id => { const m = computePlayerMetric(state.user, id, 'week', false, 'all'); return { id, sets: m.setsCount, work: isTimed(id) ? m.score / 3 : m.score }; })
+          .sort((a, b) => b.sets - a.sets || b.work - a.work)[0];
+        if (best.sets > 0) return best.id;
+        return state.user.sets[0] ? state.user.sets[0].exercise : 'pushups';
+      }
+
+      // Your place this week in one exercise. Only people who have done it count as rivals.
+      function getRace(ex = raceExercise()) {
         const codes = [state.activeGroup, ...state.groups.map(g => g.code), 'DIRECT'].filter(c => c !== 'PRIVATE');
-        const code = codes.find(c => getActivePlayers(c).length > 1);
+        const score = p => computePlayerMetric(p, ex, 'week', false, 'all').score;
+        const others = c => getActivePlayers(c).filter(p => p.id !== state.user.id);
+        const code = codes.find(c => others(c).some(p => score(p) > 0)) || codes.find(c => others(c).length > 0);
         if (!code) return null;
-        const rows = getActivePlayers(code)
-          .map(p => ({ id: p.id, name: p.name, score: computePlayerMetric(p, 'all', 'week', false, 'all').score }))
-          .sort((a, b) => b.score - a.score);
-        const me = rows.find(x => x.id === state.user.id);
-        // Tied scores share a place
-        const place = rows.filter(x => x.score > me.score).length + 1;
-        const ahead = rows.filter(x => x.score > me.score).pop();
-        const others = rows.filter(x => x.id !== me.id);
-        return { code, me, place, rival: ahead || others[0], count: rows.length, ahead: rows.filter(x => x.score > me.score) };
+        const me = { id: state.user.id, name: state.user.name, score: score(getActivePlayers(code)[0]) };
+        const rivals = others(code).map(p => ({ id: p.id, name: p.name, score: score(p) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+        const ahead = rivals.filter(x => x.score > me.score);
+        return { ex, code, me, ahead, place: ahead.length + 1, rival: ahead[ahead.length - 1] || rivals[0] || null };
       }
 
       // Name of the person you just overtook, if any
       function whoIPassed(before) {
-        const after = getRace();
-        if (!before || !after || before.code !== after.code) return '';
+        const after = before && getRace(before.ex);
+        if (!after || before.code !== after.code) return '';
         const now = before.ahead.filter(x => x.score < after.me.score);
         return now.length ? shortName(now[0].name) : '';
       }
 
       function renderRace() {
         const el = document.getElementById('raceCard');
-        const race = getRace();
-        const last = state.user.sets.find(s => s.exercise !== 'plank');
-        const ex = EXERCISES[last ? last.exercise : 'pushups'];
-        const button = (id, text) => `<button type="button" id="${id}" class="w-full min-h-[54px] mt-5 rounded-xl btn-primary text-lg font-bold">${text}</button>`;
-        const wire = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+        const id = raceExercise();
+        const race = getRace(id);
+        const exName = EXERCISES[id].name.toLowerCase();
+        const button = (bid, text) => `<button type="button" id="${bid}" class="w-full min-h-[54px] mt-5 rounded-xl btn-primary text-lg font-bold">${text}</button>`;
+        const quiet = (bid, text) => `<button type="button" id="${bid}" class="w-full min-h-[44px] mt-1 text-base font-semibold text-sub">${text}</button>`;
+        const title = text => `<h1 class="text-[34px] leading-[1.08] display text-main">${text.replace(/(\d+ )?(push|pull|sit)-ups?/g, '<span style="white-space: nowrap">$&</span>')}</h1>`;
+        const wire = (bid, fn) => { const b = document.getElementById(bid); if (b) b.addEventListener('click', fn); };
+        const start = () => openCounterPage(id);
 
         if (!race) {
           const g = state.groups[0];
-          el.innerHTML = `
-            <h1 class="text-[34px] leading-[1.08] display text-main">${g ? `${esc(g.name)} is just you so far` : 'Find someone to race'}</h1>
-            <p class="text-base text-sub mt-2">${g ? 'Send the invite link. Their scores show up here as soon as they join.' : 'Start a group for family, friends or work, then send them the link.'}</p>
-            ${button('raceInvite', g ? 'Copy invite link' : 'Start a group')}
-            <button type="button" id="raceStart" class="w-full min-h-[44px] mt-1 text-base font-semibold text-sub">Or start ${ex.name.toLowerCase()}</button>`;
+          el.innerHTML = title(g ? `${esc(g.name)} is just you so far` : 'Find someone to race')
+            + `<p class="text-base text-sub mt-2">${g ? 'Send the invite link. Their scores show up here as soon as they join.' : 'Start a group for family, friends or work, then send them the link.'}</p>`
+            + button('raceInvite', g ? 'Copy invite link' : 'Start a group') + quiet('raceStart', `Or start ${exName}`);
           wire('raceInvite', () => {
             if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
             else document.getElementById('btnOpenShare').click();
           });
-          wire('raceStart', () => openCounterPage(ex.id));
+          wire('raceStart', start);
           return;
         }
 
-        const { me, rival, place } = race;
-        const group = race.code === 'DIRECT' ? 'your friends' : esc(getGroupName(race.code));
-        const them = esc(shortName(rival.name));
-        const gap = Math.abs(rival.score - me.score);
-        const reps = n => `${n} ${n === 1 ? 'rep' : 'reps'}`;
-        let head;
-        if (me.score === 0 && rival.score === 0) head = `Nobody has scored in ${group} this week. Go first.`;
-        else if (gap === 0) head = `You and ${them} are tied in ${group}`;
-        else if (place > 1) head = `You're ${ordinal(place)} in ${group}, ${reps(gap)} behind ${them}`;
-        else head = `You lead ${group}. ${them} is ${reps(gap)} behind.`;
+        const { me, rival, place, code } = race;
+        const friends = code === 'DIRECT';
+        const group = friends ? 'your friends' : esc(getGroupName(code));
+        const chips = `<div class="flex gap-1 overflow-x-auto hide-scrollbar -mx-3.5 px-3.5 mb-4" id="raceChips">${Object.values(EXERCISES)
+          .map(x => `<button type="button" data-race-ex="${x.id}" aria-pressed="${x.id === id}" class="chip ${x.id === id ? 'on' : ''}">${x.name}</button>`).join('')}</div>`;
 
-        const need = gap + 1;
-        const action = place > 1 && need <= 60 ? `Do ${need} ${ex.name.toLowerCase()} to pass ${them}` : `Start ${ex.name.toLowerCase()}`;
-        const top = Math.max(me.score, rival.score, 1);
-        el.innerHTML = `
-          <h1 class="text-[34px] leading-[1.08] display text-main">${head}</h1>
-          <button type="button" id="raceBoard" class="block w-full mt-5 text-left" aria-label="Open the leaderboard">
-            <span class="flex items-end justify-between mb-1.5">
-              <span><span class="block text-[44px] leading-none display text-main">${rival.score}</span><span class="text-[15px] font-semibold text-sub">${them}</span></span>
-              <span class="text-right"><span class="block text-[44px] leading-none display text-main">${me.score}</span><span class="text-[15px] font-semibold text-sub">You</span></span>
-            </span>
-            <span class="duel" aria-hidden="true">
-              <span class="duel-track them"><span class="duel-fill" style="width:${rival.score / top * 100}%"></span></span>
-              <span class="duel-track me"><span class="duel-fill" style="width:${me.score / top * 100}%"></span></span>
-            </span>
-            <span class="block text-sm text-sub mt-2">Total reps, last 7 days</span>
-          </button>
-          ${button('raceStart', action)}`;
-        wire('raceStart', () => openCounterPage(ex.id));
+        if (!rival) {
+          el.innerHTML = chips + (me.score > 0
+            ? title(friends ? `None of your friends has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet` : `Nobody in ${group} has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet`)
+              + '<p class="text-base text-sub mt-2">Total from the last 7 days</p>'
+              + button('raceInvite', friends ? 'Copy friend link' : 'Copy invite link') + quiet('raceStart', `Or start ${exName}`)
+            : title(friends ? `No ${exName} from you or your friends this week. Go first.` : `No ${exName} in ${group} this week. Go first.`) + button('raceStart', `Start ${exName}`));
+          wire('raceInvite', () => {
+            if (friends) copyFriendLink();
+            else { const g = state.groups.find(x => x.code === code); copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`); }
+          });
+        } else {
+          const them = esc(shortName(rival.name));
+          const gap = Math.abs(rival.score - me.score);
+          const at = isTimed(id) ? ` in ${exName}` : '';
+          let head;
+          if (gap === 0) head = `You and ${them} are tied in ${exName}`;
+          else if (place > 1) head = `You're ${ordinal(place)} in ${group}, ${amount(id, gap)} behind ${them}${at}`;
+          else head = `You lead ${group} in ${exName}. ${them} is ${isTimed(id) ? amount(id, gap) : gap} behind.`;
+          const need = gap + 1;
+          const close = need <= (isTimed(id) ? 180 : 60);
+          const action = me.score <= rival.score && close ? `${isTimed(id) ? 'Hold' : 'Do'} ${amount(id, need)} to pass ${them}` : `Start ${exName}`;
+          const top = Math.max(me.score, rival.score);
+          const big = v => isTimed(id) ? formatSecondsCompact(v) : v;
+          el.innerHTML = chips + title(head) + `
+            <button type="button" id="raceBoard" class="block w-full mt-5 text-left" aria-label="Open the ${exName} leaderboard">
+              <span class="flex items-end justify-between mb-1.5">
+                <span><span class="block text-[44px] leading-none display text-main">${big(rival.score)}</span><span class="text-[15px] font-semibold text-sub">${them}</span></span>
+                <span class="text-right"><span class="block text-[44px] leading-none display text-main">${big(me.score)}</span><span class="text-[15px] font-semibold text-sub">You</span></span>
+              </span>
+              <span class="duel" aria-hidden="true">
+                <span class="duel-track them"><span class="duel-fill" style="width:${rival.score / top * 100}%"></span></span>
+                <span class="duel-track me">${me.score ? `<span class="duel-fill" style="width:${me.score / top * 100}%"></span>` : ''}</span>
+              </span>
+              <span class="block text-sm text-sub mt-2">${isTimed(id) ? `Total ${exName} time` : `Total ${exName}`}, last 7 days</span>
+            </button>` + button('raceStart', action);
+        }
+        wire('raceStart', start);
         wire('raceBoard', () => {
-          state.activeGroup = race.code;
+          state.activeGroup = code;
           state.lbPeriod = 'week';
           state.lbMetric = 'total';
-          state.lbExercise = 'all';
+          state.lbExercise = id;
           state.lbVariation = 'all';
           state.activeTab = 'leaderboard';
           saveState();
           renderAll();
           window.scrollTo(0, 0);
         });
+        const chipRow = document.getElementById('raceChips');
+        const on = chipRow.querySelector('.on');
+        chipRow.scrollLeft = on.offsetLeft - chipRow.offsetLeft - 60;
+        chipRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+          state.raceEx = b.dataset.raceEx;
+          renderRace();
+          renderPush();
+        }));
       }
 
       function renderWeek() {
@@ -2605,7 +2663,7 @@
         items.sort((a, b) => b.ts - a.ts);
         const show = items.slice(0, 6);
         document.getElementById('feedBlock').classList.toggle('hidden', people.size === 0);
-        const what = s => EXERCISES[s.exercise].type === 'timer' ? `held a ${formatSecondsCompact(s.reps)} plank` : `did ${s.reps} ${EXERCISES[s.exercise].name.toLowerCase()}`;
+        const what = s => EXERCISES[s.exercise].type === 'timer' ? `held a ${formatSecondsCompact(s.reps)} ${EXERCISES[s.exercise].name.toLowerCase()}` : `did ${s.reps} ${EXERCISES[s.exercise].name.toLowerCase()}`;
         const list = document.getElementById('feedList');
         list.innerHTML = show.map((it, i) => {
           const isNew = state.seenAt && it.ts > state.seenAt;
@@ -2633,7 +2691,7 @@
           openCommentsModal({
             setId: it.s.id,
             playerName: it.p ? it.p.name : state.user.name,
-            scoreLabel: ex.type === 'timer' ? `${formatSecondsCompact(it.s.reps)} plank` : `${it.s.reps} ${ex.name.toLowerCase()}`,
+            scoreLabel: ex.type === 'timer' ? `${formatSecondsCompact(it.s.reps)} ${ex.name.toLowerCase()}` : `${it.s.reps} ${ex.name.toLowerCase()}`,
             metaLabel: timeAgo(it.s.ts)
           });
         }));
@@ -2783,7 +2841,8 @@
           pacerControls.classList.add('hidden');
           padMetaRight.classList.add('hidden');
           tipText.textContent = ex.touchTip;
-          updatePlankUI();
+          updateLiveReadout(); // sets the smaller digits a clock needs
+          renderStart();
           return;
         }
 
@@ -3065,7 +3124,7 @@
         document.querySelectorAll('.lb-period-btn').forEach(btn => btn.classList.toggle('on', btn.dataset.period === state.lbPeriod));
 
         const filterBox = document.getElementById('lbExerciseFilters');
-        filterBox.innerHTML = [...Object.values(EXERCISES), { id: 'all', name: 'All reps' }]
+        filterBox.innerHTML = Object.values(EXERCISES)
           .map(f => `<button type="button" data-lb-ex="${f.id}" class="lb-ex-btn chip ${f.id === state.lbExercise ? 'on' : ''}">${f.name}</button>`).join('');
         filterBox.querySelectorAll('.lb-ex-btn').forEach(btn => btn.addEventListener('click', () => {
           state.lbExercise = btn.dataset.lbEx;
@@ -3087,23 +3146,23 @@
         const active = (state.lbVerifiedOnly ? 1 : 0) + (state.lbVariation !== 'all' ? 1 : 0);
         document.getElementById('lbFilterLabel').textContent = active ? `Filter (${active})` : 'Filter';
 
-        const isPlankBoard = state.lbExercise === 'plank';
+        const isHoldBoard = EXERCISES[state.lbExercise].type === 'timer';
         const isBest = state.lbPeriod === 'best' || state.lbMetric === 'best';
         const rows = getActivePlayers()
           .map(p => ({ player: p, ...computePlayerMetric(p, state.lbExercise, state.lbPeriod, state.lbVerifiedOnly, state.lbVariation, state.lbMetric) }))
           .sort((a, b) => b.score - a.score || b.verifiedCount - a.verifiedCount);
         const topScore = Math.max(1, ...rows.map(x => x.score));
-        const fmtScore = v => isPlankBoard ? formatSecondsCompact(v) : String(v);
+        const fmtScore = v => isHoldBoard ? formatSecondsCompact(v) : String(v);
 
         const span = state.lbPeriod === 'week' ? 'last 7 days' : 'last 30 days';
-        const bestName = isPlankBoard ? 'Longest hold' : 'Best set';
-        const totalName = isPlankBoard ? 'Total time' : 'Total reps';
-        const exName = state.lbExercise === 'all' ? 'All exercises' : exObj.name;
+        const bestName = isHoldBoard ? 'Longest hold' : 'Best set';
+        const totalName = isHoldBoard ? 'Total time' : 'Total reps';
+        const exName = exObj.name;
         const varName = state.lbVariation !== 'all' ? `, ${getVariationLabel(state.lbExercise, state.lbVariation).replace(' · ', ' ').toLowerCase()}` : '';
         document.getElementById('lbTableTitle').textContent = exName + varName;
         document.getElementById('lbTableSub').textContent = (isBest
-          ? `${isPlankBoard ? 'Longest single hold' : 'Most reps in one set'}, ${state.lbPeriod === 'best' ? 'ever' : span}`
-          : `${isPlankBoard ? 'All holds' : 'All sets'} added up, ${span}`) + (state.lbVerifiedOnly ? ', verified only' : '');
+          ? `${isHoldBoard ? 'Longest single hold' : 'Most reps in one set'}, ${state.lbPeriod === 'best' ? 'ever' : span}`
+          : `${isHoldBoard ? 'All holds' : 'All sets'} added up, ${span}`) + (state.lbVerifiedOnly ? ', verified only' : '');
         document.getElementById('lbMetricTabs').classList.toggle('hidden', state.lbPeriod === 'best');
         document.querySelectorAll('.lb-metric-btn').forEach(btn => {
           btn.textContent = btn.dataset.metric === 'best' ? bestName : totalName;
@@ -3132,7 +3191,7 @@
             const rx = getReactionsForSet(set.id);
             const liked = rx.likes.some(l => l.playerId === state.user.id);
             const last = rx.comments[rx.comments.length - 1];
-            const label = `${fmtScore(row.score)} ${isPlankBoard ? 'plank' : exName.toLowerCase()}`;
+            const label = `${fmtScore(row.score)} ${exName.toLowerCase()}`;
             social = `
               <div class="flex items-center gap-1 -ml-2.5 -mb-2">
                 <button type="button" data-heart-set="${esc(set.id)}" class="btn-heart-set icon-btn gap-1.5 text-sm font-semibold ${liked ? 'text-rose-500' : ''}" aria-label="${liked ? 'Remove heart' : 'Send a heart'}" aria-pressed="${liked}">
@@ -3215,7 +3274,7 @@
           let vSum = 0;
           let mSum = 0;
           sets.forEach(s => {
-            if (s.exercise === 'plank') return;
+            if (EXERCISES[s.exercise].type === 'timer') return;
             if (s.ts >= d.getTime() && s.ts < nextD) {
               if (s.verified && !s.flagged) vSum += s.reps;
               else mSum += s.reps;
@@ -3263,7 +3322,7 @@
           histEl.innerHTML = sets.map(s => {
             const ex = EXERCISES[s.exercise] || EXERCISES.pushups;
             const isTimer = ex.type === 'timer';
-            const valLabel = isTimer ? `${formatSecondsCompact(s.reps)} Plank` : `${s.reps} ${ex.name}`;
+            const valLabel = isTimer ? `${formatSecondsCompact(s.reps)} ${ex.name}` : `${s.reps} ${ex.name}`;
             const varLabel = getVariationLabel(s.exercise, s.variation);
             const dateStr = new Date(s.ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
             const badge = s.flagged

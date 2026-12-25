@@ -1,5 +1,5 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v10';
+const CACHE = 'reprival-v11';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/app.css', './vendor/fonts/barlow-condensed-latin-600-normal.woff2', './vendor/fonts/barlow-condensed-latin-700-normal.woff2', './vendor/fonts/barlow-latin-400-normal.woff2', './vendor/fonts/barlow-latin-500-normal.woff2', './vendor/fonts/barlow-latin-600-normal.woff2', './vendor/fonts/barlow-latin-700-normal.woff2',
    './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];

@@ -121,8 +121,8 @@ begin
     from (select * from jsonb_to_recordset(coalesce(p_sets, '[]')) as r(id text, exercise text, variation text,
             reps int, verified boolean, flagged boolean, "avgPace" numeric, mode text, note text, ts double precision) limit 100) x
     where char_length(x.id) between 4 and 64
-      and x.exercise in ('pushups','plank','pullups','squats','situps')
-      and x.reps between 1 and case when x.exercise = 'plank' then 3600 else 500 end
+      and x.exercise in ('pushups','plank','pullups','squats','situps','wallsit')
+      and x.reps between 1 and case when x.exercise in ('plank','wallsit') then 3600 else 500 end
     on conflict do nothing;
   end if;
 
@@ -267,37 +267,47 @@ begin
 exception when others then null;  -- a notification problem must never stop a set from saving
 end $$;
 
-create function reprival.score_text(p_exercise text, p_n bigint) returns text
+create or replace function reprival.score_text(p_exercise text, p_n bigint) returns text
 language sql immutable set search_path = '' as $$
-  select case when p_exercise <> 'plank' then p_n::text when p_n < 60 then p_n || 's'
+  select case when p_exercise not in ('plank', 'wallsit') then p_n::text when p_n < 60 then p_n || 's'
               else (p_n / 60) || 'm ' || lpad((p_n % 60)::text, 2, '0') || 's' end
 $$;
 
--- After sets are saved: tell anyone who was just passed.
-create function reprival.after_sets() returns trigger
+create or replace function reprival.exercise_name(p_exercise text) returns text
+language sql immutable set search_path = '' as $$
+  select case p_exercise when 'pushups' then 'push-ups' when 'pullups' then 'pull-ups' when 'situps' then 'sit-ups'
+              when 'wallsit' then 'wall sit' else p_exercise end
+$$;
+
+-- After sets are saved: tell anyone who was just passed. Each exercise is its own race.
+create or replace function reprival.after_sets() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_actor text; v_name text; v_new bigint; v_total bigint; v_theirs bigint; r record; b record; v_any boolean := false;
+  v_actor text; v_name text; r record; b record; v_any boolean := false;
 begin
   select n.player_id into v_actor from new_sets n limit 1;
   -- Old sets arriving late (a phone that was offline for days) are not news
   if v_actor is null or not exists (select 1 from new_sets n where n.done_at > now() - interval '1 day') then return null; end if;
   select split_part(trim(name), ' ', 1) into v_name from reprival.players where id = v_actor;
-  select coalesce(sum(n.reps), 0) into v_new from new_sets n where n.exercise <> 'plank' and n.done_at > now() - interval '7 days';
-  select coalesce(sum(s.reps), 0) into v_total from reprival.sets s
-    where s.player_id = v_actor and s.exercise <> 'plank' and s.done_at > now() - interval '7 days';
 
   for r in select v.id from reprival.visible(v_actor) as v(id) where v.id <> v_actor
       and exists (select 1 from reprival.push_subs p where p.player_id = v.id)
       and not exists (select 1 from reprival.notices x where x.player_id = v.id and x.actor_id = v_actor and x.created_at > now() - interval '30 minutes')
       and (select count(*) from reprival.notices x where x.player_id = v.id and x.actor_id is not null and x.created_at > now() - interval '1 day') < 6
   loop
-    select coalesce(sum(s.reps), 0) into v_theirs from reprival.sets s
-      where s.player_id = r.id and s.exercise <> 'plank' and s.done_at > now() - interval '7 days';
-    if v_theirs > 0 and v_total > v_theirs and v_total - v_new <= v_theirs then
+    -- Passed for the week in one of the exercises just done?
+    select w.exercise, w.total, w.theirs into b from (
+      select e.exercise,
+        (select sum(n.reps) from new_sets n where n.exercise = e.exercise and n.done_at > now() - interval '7 days') as added,
+        (select sum(s.reps) from reprival.sets s where s.player_id = v_actor and s.exercise = e.exercise and s.done_at > now() - interval '7 days') as total,
+        (select sum(s.reps) from reprival.sets s where s.player_id = r.id and s.exercise = e.exercise and s.done_at > now() - interval '7 days') as theirs
+      from (select distinct n.exercise from new_sets n where n.done_at > now() - interval '1 day') e) w
+      where w.theirs > 0 and w.total > w.theirs and w.total - w.added <= w.theirs
+      limit 1;
+    if found then
       insert into reprival.notices (player_id, actor_id, title, body)
-      values (r.id, v_actor, v_name || ' just passed you',
-              v_total || ' reps to your ' || v_theirs || ' this week. Time for a set?');
+      values (r.id, v_actor, v_name || ' just passed you in ' || reprival.exercise_name(b.exercise),
+              reprival.score_text(b.exercise, b.total) || ' to your ' || reprival.score_text(b.exercise, b.theirs) || ' this week. Time for a set?');
       v_any := true;
       continue;
     end if;
@@ -313,8 +323,7 @@ begin
       limit 1;
     if found then
       insert into reprival.notices (player_id, actor_id, title, body)
-      values (r.id, v_actor,
-              v_name || ' beat your best ' || case b.exercise when 'pushups' then 'push-ups' when 'pullups' then 'pull-ups' when 'situps' then 'sit-ups' else b.exercise end,
+      values (r.id, v_actor, v_name || ' beat your best ' || reprival.exercise_name(b.exercise),
               reprival.score_text(b.exercise, b.reps) || ' to your ' || reprival.score_text(b.exercise, b.best) || '. Want it back?');
       v_any := true;
     end if;
