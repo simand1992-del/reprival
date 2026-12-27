@@ -1,5 +1,5 @@
 // Bump the version whenever files change.
-const CACHE = 'reprival-v12';
+const CACHE = 'reprival-v13';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/app.css', './vendor/fonts/barlow-condensed-latin-600-normal.woff2', './vendor/fonts/barlow-condensed-latin-700-normal.woff2', './vendor/fonts/barlow-latin-400-normal.woff2', './vendor/fonts/barlow-latin-500-normal.woff2', './vendor/fonts/barlow-latin-600-normal.woff2', './vendor/fonts/barlow-latin-700-normal.woff2',
    './vendor/lucide.min.js', './vendor/chart.umd.js', './vendor/confetti.browser.js'];
@@ -34,6 +34,7 @@ self.addEventListener('push', (e) => {
       body: msg.body || 'Something changed on the leaderboard.',
       icon: './icons/icon-192.png',
       badge: './icons/badge-96.png',
+      data: msg.open || '',
       silent: hour < 7 || hour >= 22, // someone else's 5 am set shouldn't wake you
     }),
     self.clients.matchAll({ type: 'window' }).then((all) => all.forEach((c) => c.postMessage('refresh'))),
@@ -41,8 +42,11 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const target = e.notification.data || '';
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then((all) => {
     const open = all.find((c) => c.url.startsWith(self.registration.scope));
-    return open ? open.focus() : self.clients.openWindow('./');
+    if (!open) return self.clients.openWindow('./' + (target ? '#' + target : ''));
+    open.postMessage({ open: target });
+    return open.focus();
   }));
 });

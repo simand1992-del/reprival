@@ -77,7 +77,7 @@ async function send(item, key) {
         Authorization: await vapidHeader(item.endpoint, key),
         "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "normal",
       },
-      body: await encrypt(item, JSON.stringify({ title: item.title, body: item.body })),
+      body: await encrypt(item, JSON.stringify({ title: item.title, body: item.body, open: item.open || "" })),
     });
     if (res.status === 404 || res.status === 410) await rpc("rr_push_drop", { p_endpoint: item.endpoint }); // app removed or turned off
     else if (!res.ok) console.error("push refused", new URL(item.endpoint).host, res.status, (await res.text()).slice(0, 200));

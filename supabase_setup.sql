@@ -249,6 +249,8 @@ create table reprival.notices (
   title text not null,
   body text not null,
   endpoint text,                       -- null = every phone this player turned on
+  kind text not null default 'pass',   -- pass | like | comment
+  ref text,                            -- the exercise (pass) or set id (like, comment) a tap opens
   created_at timestamptz not null default now(),
   sent_at timestamptz
 );
@@ -305,8 +307,8 @@ begin
       where w.theirs > 0 and w.total > w.theirs and w.total - w.added <= w.theirs
       limit 1;
     if found then
-      insert into reprival.notices (player_id, actor_id, title, body)
-      values (r.id, v_actor, v_name || ' just passed you in ' || reprival.exercise_name(b.exercise),
+      insert into reprival.notices (player_id, actor_id, ref, title, body)
+      values (r.id, v_actor, b.exercise, v_name || ' just passed you in ' || reprival.exercise_name(b.exercise),
               reprival.score_text(b.exercise, b.total) || ' to your ' || reprival.score_text(b.exercise, b.theirs) || ' this week. Time for a set?');
       v_any := true;
       continue;
@@ -322,8 +324,8 @@ begin
                       and s.id not in (select id from new_sets)), 0) <= t.best
       limit 1;
     if found then
-      insert into reprival.notices (player_id, actor_id, title, body)
-      values (r.id, v_actor, v_name || ' beat your best ' || reprival.exercise_name(b.exercise),
+      insert into reprival.notices (player_id, actor_id, ref, title, body)
+      values (r.id, v_actor, b.exercise, v_name || ' beat your best ' || reprival.exercise_name(b.exercise),
               reprival.score_text(b.exercise, b.reps) || ' to your ' || reprival.score_text(b.exercise, b.best) || '. Want it back?');
       v_any := true;
     end if;
@@ -382,7 +384,8 @@ begin
     update reprival.notices set sent_at = now() where id in
       (select id from reprival.notices where sent_at is null and created_at > now() - interval '1 hour' order by id limit 50 for update skip locked)
     returning *)
-  select jsonb_agg(jsonb_build_object('title', d.title, 'body', d.body, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
+  select jsonb_agg(jsonb_build_object('title', d.title, 'body', d.body,
+      'open', case when d.ref is null then '' when d.kind = 'pass' then 'race=' || d.ref else 'set=' || d.ref end, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth))
     into v from due d join reprival.push_subs s on s.player_id = d.player_id and (d.endpoint is null or d.endpoint = s.endpoint);
   return coalesce(v, '[]');
 end $$;
@@ -396,8 +399,6 @@ grant execute on function public.rr_push(text,text,text,text,text,text) to anon;
 grant execute on function public.rr_push_key(text,jsonb), public.rr_push_claim(), public.rr_push_drop(text) to service_role;
 
 -- ---------- likes and comments ----------
-alter table reprival.notices add column kind text not null default 'pass', add column ref text;
-
 create function reprival.set_label(p_exercise text, p_reps bigint) returns text
 language sql immutable set search_path = '' as $$
   select reprival.score_text(p_exercise, p_reps) || ' ' ||

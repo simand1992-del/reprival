@@ -238,6 +238,10 @@
     .seg.hidden, .icon-btn.hidden, .chip.hidden { display: none; }
     .tap-pad.waiting, .tap-pad.waiting:active { cursor: default; transform: none; box-shadow: var(--shadow-card); border-color: var(--border-strong); }
     .tab-on { background: var(--selected); color: var(--text-primary); }
+    .ex-tile { min-height: 56px; padding: 6px 10px; border-radius: 10px; text-align: left; line-height: 1.25; color: var(--text-secondary); background: var(--bg-recessed); border: 1px solid transparent; }
+    .ex-tile.on { color: var(--text-primary); background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .lb-group-select { appearance: none; -webkit-appearance: none; background: transparent; border: 0; font-size: 30px; line-height: 1.2; min-height: 44px; padding: 0 34px 0 0; }
+    .lb-group-select option { font: 16px system-ui; color: #13233A; background: #fff; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; border-radius: 12px; color: var(--text-secondary); }
 
     /* The duel: rivals push out from the middle on the left, you on the right, like the two Rs in the logo */
@@ -290,9 +294,9 @@
 
       <div class="flex items-center gap-1 shrink-0">
         <span id="cloudStatusPill"></span>
-        <button id="btnOpenShare" type="button" class="icon-btn gap-1.5 px-2.5 text-sm font-semibold" aria-label="Groups and invites">
+        <button id="btnOpenShare" type="button" class="icon-btn gap-1.5 px-2.5 text-sm font-semibold" aria-label="Invite someone">
           <i data-lucide="user-plus" class="w-5 h-5"></i>
-          <span class="hidden sm:inline">Groups and invites</span>
+          <span class="hidden sm:inline">Invite someone</span>
         </button>
         <button id="btnOpenProfile" type="button" class="icon-btn" aria-label="Your profile and settings">
           <span id="headerAvatar"></span>
@@ -338,6 +342,12 @@
         </div>
       </div>
 
+      <div id="feedBlock">
+        <h2 class="text-lg font-bold text-main mb-1">Latest from your people</h2>
+        <div id="feedList" class="divider-list"></div>
+        <button type="button" id="btnFeedMore" class="hidden w-full min-h-[44px] text-[15px] font-semibold text-accent">Show more</button>
+      </div>
+
       <div>
         <div class="flex items-baseline justify-between gap-3 mb-2.5">
           <h2 class="text-lg font-bold text-main" id="weekTitle"></h2>
@@ -345,29 +355,16 @@
         </div>
         <div class="flex gap-1.5" id="weekDays"></div>
       </div>
-
-      <div>
-        <h2 class="text-lg font-bold text-main mb-1">Pick an exercise</h2>
-        <div id="exerciseSelector" class="divider-list"></div>
-      </div>
-
-      <div id="feedBlock">
-        <h2 class="text-lg font-bold text-main mb-1">Latest from your people</h2>
-        <div id="feedList" class="divider-list"></div>
-      </div>
     </section>
 
     <!-- ==================== VIEW 2: LEADERBOARD ==================== -->
     <section id="view-leaderboard" class="hidden space-y-3">
       <div class="flex items-center gap-1">
-        <div class="flex items-center gap-1 overflow-x-auto hide-scrollbar flex-1" id="lbGroupTabs"></div>
-        <button id="btnAddGroupQuick" type="button" class="icon-btn shrink-0" aria-label="Add a group"><i data-lucide="plus" class="w-5 h-5"></i></button>
-      </div>
-
-      <div class="seg" id="lbPeriodTabs">
-        <button type="button" data-period="best" class="lb-period-btn">All time</button>
-        <button type="button" data-period="week" class="lb-period-btn">This week</button>
-        <button type="button" data-period="month" class="lb-period-btn">This month</button>
+        <div class="relative flex-1 min-w-0">
+          <select id="lbGroupSelect" aria-label="Whose scores to show" class="lb-group-select display w-full truncate text-main"></select>
+          <i data-lucide="chevron-down" class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 text-sub"></i>
+        </div>
+        <button id="btnRefreshCloud" type="button" class="icon-btn shrink-0" aria-label="Refresh scores"><i data-lucide="refresh-cw" class="w-5 h-5"></i></button>
       </div>
 
       <div class="flex items-center gap-1">
@@ -386,21 +383,19 @@
       </div>
 
       <div class="app-card rounded-2xl overflow-hidden">
-        <div class="px-4 pt-4 pb-3 space-y-3">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <h2 class="text-2xl display leading-tight text-main" id="lbTableTitle"></h2>
-              <p class="text-sm text-sub" id="lbTableSub"></p>
-            </div>
-            <button id="btnRefreshCloud" type="button" class="icon-btn shrink-0 -mt-1 -mr-2" aria-label="Refresh scores"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+        <div class="px-3 pt-3 pb-2">
+          <div class="seg" id="lbPeriodTabs">
+            <button type="button" data-period="week" class="lb-period-btn">This week</button>
+            <button type="button" data-period="month" class="lb-period-btn">This month</button>
+            <button type="button" data-period="best" class="lb-period-btn">All time</button>
           </div>
-          <!-- Week and month only: best single set, or everything added up -->
-          <div id="lbMetricTabs" class="hidden seg">
-            <button type="button" data-metric="best" class="lb-metric-btn"></button>
-            <button type="button" data-metric="total" class="lb-metric-btn"></button>
+          <div class="flex items-center justify-between gap-3 px-1 min-h-[44px]">
+            <p class="text-sm text-sub" id="lbTableSub"></p>
+            <!-- Week and month only: swap between everything added up and best single set -->
+            <button type="button" id="lbMetricToggle" class="hidden shrink-0 min-h-[44px] text-[15px] font-semibold text-accent"></button>
           </div>
         </div>
-        <div id="lbList" class="divider-list"></div>
+        <div id="lbList" class="divider-list" style="border-top: 1px solid var(--border-subtle);"></div>
       </div>
 
       <!-- Shown while you are the only one on this board -->
@@ -408,7 +403,7 @@
 
       <div class="flex items-start justify-between gap-4 text-sm text-sub">
         <span id="lbGroupPrivacyHint"></span>
-        <button id="btnCopyActiveGroupInvite" type="button" class="shrink-0 font-semibold text-accent"></button>
+        <button id="btnBoardInvite" type="button" class="shrink-0 font-semibold text-accent">Invite someone</button>
       </div>
     </section>
 
@@ -480,8 +475,11 @@
 
     <!-- Mode Bar + Grip/Stance Variation Strip -->
     <div class="shrink-0 px-3 sm:px-5 py-2 space-y-2" style="border-bottom: 1px solid var(--border-subtle);">
-      <!-- Rep Exercise 4-Column Mode Bar (hidden for Plank) -->
-      <div class="app-recessed grid grid-cols-4 gap-1 p-1 rounded-xl w-full" id="modeSwitcher">
+      <!-- One line says how reps are counted; the other ways stay folded away -->
+      <button type="button" id="btnModeToggle" class="w-full min-h-[40px] flex items-center justify-between text-[15px] text-sub" aria-expanded="false" aria-controls="modeSwitcher">
+        <span id="modeNow"></span><span class="font-semibold text-accent" id="modeToggleLabel">Change</span>
+      </button>
+      <div class="hidden app-recessed grid grid-cols-4 gap-1 p-1 rounded-xl w-full" id="modeSwitcher">
         <button data-mode="touch" class="mode-btn px-1.5 py-1.5 rounded-lg text-[13px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
           <i data-lucide="hand" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
           <span id="touchModeLabel" class="truncate">Nose Tap</span>
@@ -496,7 +494,7 @@
         </button>
         <button data-mode="manual" class="mode-btn px-1.5 py-1.5 rounded-lg text-[13px] sm:text-xs font-semibold transition flex items-center justify-center gap-1 truncate">
           <i data-lucide="edit-3" class="w-3.5 h-3.5 shrink-0 hidden sm:inline"></i>
-          <span class="truncate">Manual</span>
+          <span class="truncate">Type it</span>
         </button>
       </div>
 
@@ -511,13 +509,13 @@
     <!-- CENTER STAGE: ALMOST FULL-SCREEN COUNTER / PLANK TIMER PAD -->
     <div id="sensorPanel" class="flex-1 min-h-0 flex flex-col p-3 sm:p-4 gap-2.5">
       <!-- Auto-Pacer Sub-Controls -->
-      <div id="pacerControls" class="hidden shrink-0 app-card rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+      <div id="pacerControls" class="hidden shrink-0 app-card rounded-2xl px-3.5 py-2.5 space-y-2.5">
+        <div class="flex items-center gap-2">
           <span class="text-xs font-semibold text-sub whitespace-nowrap">Tempo:</span>
-          <input id="pacerTempo" type="range" min="1.2" max="4.0" step="0.2" value="2.0" class="flex-1" />
-          <span id="pacerTempoVal" class="text-xs font-mono font-bold text-brand w-14 text-right">2.0s/rep</span>
+          <input id="pacerTempo" type="range" min="1.2" max="4.0" step="0.2" value="2.0" class="flex-1 min-w-0" />
+          <span id="pacerTempoVal" class="text-sm font-bold text-brand shrink-0 whitespace-nowrap">2.0s/rep</span>
         </div>
-        <button id="btnTogglePacer" type="button" class="px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5">
+        <button id="btnTogglePacer" type="button" class="w-full justify-center min-h-[48px] px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5">
           <i data-lucide="play" class="w-3.5 h-3.5"></i> Start Pacer
         </button>
       </div>
@@ -578,36 +576,25 @@
     </div>
 
     <!-- MANUAL PANEL -->
-    <div id="manualPanel" class="hidden flex-1 min-h-0 flex items-center justify-center p-4">
-      <div class="app-card rounded-2xl max-w-md w-full p-6 space-y-5">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-main">Self-Reported Set</h2>
-            <p class="text-xs text-sub mt-0.5">Great for pull-ups or sets done away from your phone. Tagged as <span class="text-main font-semibold">Self-Reported</span>.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full text-[13px] font-semibold badge-neutral shrink-0">Honor System</span>
+    <div id="manualPanel" class="hidden flex-1 min-h-0 overflow-y-auto p-4">
+      <div class="max-w-md mx-auto min-h-full flex flex-col justify-center gap-6">
+        <div class="text-center">
+          <label for="manualReps" class="block text-[30px] leading-tight display text-main">How many <span id="manualExName"></span>?</label>
+          <p id="manualBest" class="text-base text-sub mt-1"></p>
         </div>
-
-        <div class="space-y-4">
-          <div>
-            <label for="manualReps" class="block text-xs font-semibold text-sub mb-1.5">Reps Completed (<span id="manualExName">Push-Ups</span>)</label>
-            <input id="manualReps" type="number" min="1" max="500" placeholder="e.g. 25"
-                   class="app-input w-full px-4 py-4 rounded-2xl text-3xl text-center display" />
-          </div>
-          <div>
-            <label for="manualNote" class="block text-xs font-semibold text-sub mb-1.5">Optional Note</label>
-            <input id="manualNote" type="text" maxlength="60" placeholder="Strict chest-to-bar"
-                   class="app-input w-full px-4 py-3 rounded-xl text-sm" />
-          </div>
+        <div class="flex items-center gap-3">
+          <button type="button" data-step="-1" class="manual-step w-16 h-16 shrink-0 rounded-2xl btn-secondary text-3xl font-semibold" aria-label="One less">&minus;</button>
+          <input id="manualReps" type="number" inputmode="numeric" min="1" max="500" placeholder="0" class="app-input flex-1 min-w-0 h-28 rounded-2xl text-[72px] leading-none text-center display" />
+          <button type="button" data-step="1" class="manual-step w-16 h-16 shrink-0 rounded-2xl btn-secondary text-3xl font-semibold" aria-label="One more">+</button>
         </div>
-
-        <label class="flex items-center gap-2 text-xs text-sub cursor-pointer">
-          <input id="manualShare" type="checkbox" checked class="w-4 h-4" /> Share with my groups &amp; friends
-        </label>
-
-        <button id="btnSaveManual" type="button" class="w-full py-3.5 rounded-2xl btn-primary font-bold text-base transition flex items-center justify-center gap-2">
-          <i data-lucide="plus-circle" class="w-5 h-5"></i> Log Self-Reported Set
-        </button>
+        <button id="btnSaveManual" type="button" class="w-full min-h-[58px] rounded-2xl btn-primary font-bold text-lg">Save set</button>
+        <div class="space-y-3">
+          <input id="manualNote" type="text" maxlength="60" placeholder="Add a note" aria-label="Note" class="app-input w-full px-4 min-h-[48px] rounded-xl text-base" />
+          <label class="flex items-center gap-2.5 text-[15px] text-sub cursor-pointer min-h-[40px]">
+            <input id="manualShare" type="checkbox" checked class="w-5 h-5" /> Share with my groups and friends
+          </label>
+        </div>
+        <p class="text-sm text-sub text-center">Shows as self-reported, since the phone didn't count it.</p>
       </div>
     </div>
 
@@ -687,85 +674,43 @@
 
   <!-- ==================== MODAL: GROUPS & INVITE ==================== -->
   <div id="modalShare" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="app-card rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="app-card rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl badge-brand flex items-center justify-center">
-            <i data-lucide="users" class="w-4 h-4"></i>
+        <h2 class="text-[30px] leading-tight display text-main">Invite someone</h2>
+        <button id="btnCloseShare" type="button" class="icon-btn -mr-2" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-[15px] text-sub">Pick where they should join. The link works for everyone you send it to, so don't post it publicly.</p>
+
+      <div id="myGroupsList" class="divider-list mt-3"></div>
+
+      <div class="py-3.5" style="border-top: 1px solid var(--border-subtle);">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[17px] font-semibold text-main">Just you and them</div>
+            <div class="text-sm text-sub">They see your scores, not your groups</div>
           </div>
-          <div>
-            <h2 class="text-lg font-bold text-main">Groups and friends</h2>
-            <p class="text-[13px] text-sub">Your shared scores show in all your groups. Others only see their own group.</p>
-          </div>
+          <button id="btnCopyDirectFriendLink" type="button" class="shrink-0 min-h-[44px] px-4 rounded-xl btn-secondary font-bold text-[15px]">Send link</button>
         </div>
-        <button id="btnCloseShare" type="button" class="p-1.5 rounded-lg text-sub hover:text-main transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div id="directFriendsManageList" class="flex flex-wrap gap-2 mt-2.5 empty:hidden"></div>
       </div>
 
-      <!-- 1-on-1 Private Friend Link -->
-      <div class="app-recessed rounded-2xl p-3.5 space-y-2.5" style="border: 1px solid var(--border-subtle);">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <i data-lucide="user-check" class="w-4 h-4 text-accent"></i>
-            <span class="text-xs font-bold text-accent">Your friend link</span>
-          </div>
-          <span id="modalCloudBadge" class="text-[13px] font-semibold px-2 py-0.5 rounded-full badge-neutral">Local Mode</span>
-        </div>
-        <p class="text-[13px] text-sub leading-relaxed">The same link works for everyone you send it to. You and that person see each other's scores. They don't see your other friends or your groups. Don't post it publicly.</p>
+      <div class="grid grid-cols-2 gap-2 pt-4" style="border-top: 1px solid var(--border-subtle);">
+        <button id="btnShowCreate" type="button" class="min-h-[48px] rounded-xl btn-secondary text-[15px] font-semibold" aria-expanded="false" aria-controls="createRow">New group</button>
+        <button id="btnShowJoin" type="button" class="min-h-[48px] rounded-xl btn-secondary text-[15px] font-semibold" aria-expanded="false" aria-controls="joinRow">I got a link</button>
+      </div>
+      <div id="createRow" class="hidden mt-3">
+        <label for="newGroupNameInput" class="block text-[15px] font-semibold text-main mb-1.5">Group name</label>
         <div class="flex gap-2">
-          <input id="directFriendLinkInput" type="text" readonly class="app-input flex-1 px-3 py-2 rounded-xl text-[13px] font-mono" />
-          <button id="btnCopyDirectFriendLink" type="button" class="px-3.5 py-2 rounded-xl btn-primary font-bold text-xs shrink-0 transition flex items-center gap-1.5">
-            <i data-lucide="link" class="w-3.5 h-3.5"></i> Copy
-          </button>
-        </div>
-        <div id="directFriendsManageList" class="flex flex-wrap gap-1.5"></div>
-      </div>
-
-      <div class="flex items-center justify-between pt-1">
-        <span class="text-xs font-bold text-brand">Your groups</span>
-      </div>
-
-      <!-- List of user's groups -->
-      <div id="myGroupsList" class="space-y-2"></div>
-
-      <!-- Create or Join Group -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3" style="border-top: 1px solid var(--border-subtle);">
-        <div class="space-y-1.5">
-          <label for="newGroupNameInput" class="block text-xs font-bold text-main">Create New Group</label>
-          <div class="flex gap-1.5">
-            <input id="newGroupNameInput" type="text" maxlength="20" placeholder="e.g. Gym Crew"
-                   class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" />
-            <button id="btnCreateGroup" type="button" class="px-3 py-2 rounded-xl btn-primary font-bold text-xs shrink-0 transition">
-              Create
-            </button>
-          </div>
-        </div>
-        <div class="space-y-1.5">
-          <label for="joinGroupCodeInput" class="block text-xs font-bold text-main">Join with a Link or Code</label>
-          <div class="flex gap-1.5">
-            <input id="joinGroupCodeInput" type="text" maxlength="300" placeholder="Paste invite link"
-                   class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-semibold" />
-            <button id="btnJoinGroup" type="button" class="px-3 py-2 rounded-xl btn-secondary font-bold text-xs shrink-0 transition">
-              Join
-            </button>
-          </div>
+          <input id="newGroupNameInput" type="text" maxlength="20" placeholder="Work, family, gym" class="app-input flex-1 min-w-0 px-4 min-h-[48px] rounded-xl text-base" />
+          <button id="btnCreateGroup" type="button" class="px-4 min-h-[48px] rounded-xl btn-primary font-bold text-[15px]">Create</button>
         </div>
       </div>
-
-      <div class="space-y-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
-        <label class="block text-xs font-bold text-accent">Offline Score Code</label>
+      <div id="joinRow" class="hidden mt-3">
+        <label for="joinGroupCodeInput" class="block text-[15px] font-semibold text-main mb-1.5">Invite link</label>
         <div class="flex gap-2">
-          <input id="exportCodeInput" type="text" readonly class="app-input flex-1 px-3 py-2 rounded-xl text-xs font-mono" />
-          <button id="btnCopyCode" type="button" class="px-3.5 py-2 rounded-xl btn-secondary font-bold text-xs shrink-0 transition flex items-center gap-1.5">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
-          </button>
+          <input id="joinGroupCodeInput" type="text" maxlength="300" autocapitalize="none" autocomplete="off" placeholder="Paste it here" class="app-input flex-1 min-w-0 px-4 min-h-[48px] rounded-xl text-base" />
+          <button id="btnJoinGroup" type="button" class="px-4 min-h-[48px] rounded-xl btn-primary font-bold text-[15px]">Join</button>
         </div>
-        <textarea id="importCodeInput" rows="2" placeholder="Paste a friend's RR1: score code here..."
-                  class="app-input w-full px-3 py-2 rounded-xl text-xs font-mono"></textarea>
-        <button id="btnImportCode" type="button" class="w-full py-2.5 rounded-xl btn-secondary font-bold text-xs transition flex items-center justify-center gap-1.5">
-          <i data-lucide="user-plus" class="w-4 h-4"></i> Import Friend's Score Code into Current Group
-        </button>
       </div>
     </div>
   </div>
@@ -1013,7 +958,7 @@
           short: 'Pull-Ups',
           type: 'reps',
           icon: 'dumbbell',
-          defaultMode: 'pacer',
+          defaultMode: 'manual',
           subtitle: 'Overhand & Underhand (Wide / Std / Close)',
           touchLabel: 'Spotter',
           touchTip: 'Have a friend tap each clean chin-over-bar rep.',
@@ -1037,7 +982,7 @@
           short: 'Squats',
           type: 'reps',
           icon: 'footprints',
-          defaultMode: 'pacer',
+          defaultMode: 'manual',
           subtitle: 'Auto-pacer or phone-in-pocket motion',
           touchLabel: 'Tap Pad',
           touchTip: 'Place phone on a bench/box or tap each rep manually.',
@@ -1128,8 +1073,9 @@
         activeVariation: 'standard',
         activeMode: 'touch',
         debounceMs: 550,
-        lbPeriod: 'best',   // best (all time) | week | month
-        lbMetric: 'best',   // for week and month: best | total
+        modeByEx: {},       // the way you last counted each exercise
+        lbPeriod: 'week',   // best (all time) | week | month
+        lbMetric: 'total',   // for week and month: best | total
         lbExercise: 'pushups',
         lbVariation: 'all',
         lbVerifiedOnly: false
@@ -1274,7 +1220,17 @@
         }
       }
 
+      // "Everyone" merges all your groups and friends. Pointless with only one of them, so it's hidden then.
+      function hasEveryone() {
+        return state.groups.length + (state.directFriends.length ? 1 : 0) > 1;
+      }
+
       function fixActiveGroup() {
+        if (!state.sawEveryone && hasEveryone()) {
+          state.sawEveryone = true;
+          state.activeGroup = 'ALL';
+        }
+        if (state.activeGroup === 'ALL' && hasEveryone()) return;
         if (state.activeGroup === 'PRIVATE' || state.activeGroup === 'DIRECT') return;
         if (!state.groups.some(g => g.code === state.activeGroup)) {
           state.activeGroup = state.groups[0] ? state.groups[0].code : 'DIRECT';
@@ -1445,7 +1401,8 @@
           saveState();
           if (!hadScores) rpc('rr_delete_me', old).catch(() => {}); // drop the empty starter profile
           await syncCloud(true);
-          if (state.groups[0]) state.activeGroup = state.groups[0].code;
+          if (hasEveryone()) state.activeGroup = 'ALL';
+          else if (state.groups[0]) state.activeGroup = state.groups[0].code;
           refreshPush();
           saveState();
           renderAll();
@@ -1499,6 +1456,7 @@
 
       // -------------------- STORAGE & URL GROUP JOIN --------------------
       function getGroupName(code) {
+        if (code === 'ALL') return 'Everyone';
         if (code === 'PRIVATE') return 'Private (Only Me)';
         if (code === 'DIRECT') return '1-on-1 Friends';
         const found = state.groups.find(g => g.code === code);
@@ -1522,6 +1480,8 @@
               state.activeGroup = parsed.activeGroup || 'DIRECT';
               state.seenAt = parsed.seenAt || 0;
               state.pushOn = Boolean(parsed.pushOn);
+              state.modeByEx = parsed.modeByEx || {};
+              state.sawEveryone = Boolean(parsed.sawEveryone);
               state.pushAsked = Boolean(parsed.pushAsked);
               Object.assign(state.reactions, parsed.reactions || {});
             } else {
@@ -1563,6 +1523,8 @@
             activeGroup: state.activeGroup,
             seenAt: state.leavingAt || state.seenAt || 0,
             pushOn: Boolean(state.pushOn),
+            modeByEx: state.modeByEx,
+            sawEveryone: Boolean(state.sawEveryone),
             pushAsked: Boolean(state.pushAsked),
             reactions: state.reactions,
             friends: state.friends,
@@ -1646,7 +1608,7 @@
 
       function copyFriendLink() {
         const url = getDirectFriendUrl();
-        if (url) copyTextToClipboard(url, 'Friend link copied. You can send it to as many people as you like.');
+        if (url) sendLink(url, 'Race me on RepRival.', 'Friend link copied. You can send it to as many people as you like.');
         else showToast('Your friend link needs a connection. Try again when you are online.', true);
       }
 
@@ -1676,6 +1638,8 @@
           });
           return list;
         }
+
+        if (code === 'ALL') return list.concat(state.cloudPlayers.filter(p => !seen.has(p.id)));
 
         state.cloudPlayers.forEach(p => {
           const inGroup = Array.isArray(p.groups) && p.groups.includes(code);
@@ -1749,7 +1713,9 @@
         state.activeExercise = exerciseId;
         const ex = EXERCISES[exerciseId];
         state.activeVariation = ex.defaultVariation || '';
-        state.activeMode = ex.type === 'timer' ? 'timer' : (ex.defaultMode || 'touch');
+        state.activeMode = ex.type === 'timer' ? 'timer' : (state.modeByEx[exerciseId] || ex.defaultMode);
+        state.modesOpen = false;
+        document.getElementById('manualReps').value = '';
         state.counterOpen = true;
         document.getElementById('view-counter').classList.remove('hidden');
         requestWakeLock();
@@ -1972,6 +1938,7 @@
       }
 
       function updateLiveReadout() {
+        renderManualBest();
         const ex = EXERCISES[state.activeExercise];
         const countEl = document.getElementById('liveCount');
         if (ex && ex.type === 'timer') {
@@ -2025,7 +1992,7 @@
         const btn = document.getElementById('btnTogglePacer');
         if (btn) {
           btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start Pacer';
-          btn.className = 'px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5';
+          btn.className = 'w-full justify-center min-h-[48px] px-4 py-2 rounded-xl btn-primary font-bold text-xs transition flex items-center gap-1.5';
         }
       }
 
@@ -2039,7 +2006,7 @@
         session.armed = true;
         const btn = document.getElementById('btnTogglePacer');
         btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause Pacer';
-        btn.className = 'px-4 py-2 rounded-xl badge-warn font-bold text-xs transition flex items-center gap-1.5';
+        btn.className = 'w-full justify-center min-h-[48px] px-4 py-2 rounded-xl badge-warn font-bold text-xs transition flex items-center gap-1.5';
         if (window.lucide) lucide.createIcons();
 
         const ms = Math.round(session.pacerTempoSec * 1000);
@@ -2299,7 +2266,7 @@
         const reps = parseInt(repsInput.value, 10);
 
         if (!reps || reps < 1 || reps > 500) {
-          showToast('Enter a valid rep count between 1 and 500.', true);
+          showToast('Enter how many you did, from 1 to 500.', true);
           return;
         }
 
@@ -2327,93 +2294,22 @@
         playSuccessChord();
         state.raceEx = state.activeExercise; // show the race you just added to
         const passed = whoIPassed(raceBefore);
-        showToast(passed ? `${reps} logged. You passed ${passed} in ${EXERCISES[state.activeExercise].name.toLowerCase()}!` : `Logged ${reps} self-reported ${EXERCISES[state.activeExercise].name}.`);
+        showToast(passed ? `${reps} logged. You passed ${passed} in ${EXERCISES[state.activeExercise].name.toLowerCase()}!` : `Saved ${amount(state.activeExercise, reps)}.`);
         closeCounterPage();
       }
 
-      // -------------------- SHARE & SYNC ENCODING --------------------
-      function generateShareCode() {
-        const payload = {
-          v: 2,
-          id: state.user.id,
-          n: state.user.name,
-          c: state.user.color,
-          s: state.user.sets.filter(s => !s.isPrivate).slice(0, 60).map(s => [
-            s.exercise,
-            s.variation || '',
-            s.reps,
-            Math.floor(s.ts / 1000),
-            s.verified ? 1 : 0,
-            s.flagged ? 1 : 0,
-            s.avgPace || 0
-          ])
-        };
-        try {
-          const json = JSON.stringify(payload);
-          return 'RR1:' + btoa(unescape(encodeURIComponent(json)));
-        } catch (e) {
-          return '';
+      // -------------------- SENDING INVITES --------------------
+      // Phones get their normal share sheet (Messages, Messenger, copy...); anything else copies the link.
+      function sendLink(url, text, copiedMsg) {
+        if (navigator.share) {
+          navigator.share({ title: 'RepRival', text, url }).catch(e => { if (e.name !== 'AbortError') copyTextToClipboard(url, copiedMsg); });
+        } else {
+          copyTextToClipboard(url, copiedMsg);
         }
       }
 
-      function importFriendCode(raw) {
-        const trimmed = (raw || '').trim();
-        if (!trimmed.startsWith('RR1:')) {
-          showToast('Invalid code. Make sure it starts with RR1:', true);
-          return false;
-        }
-        try {
-          const json = decodeURIComponent(escape(atob(trimmed.slice(4))));
-          const data = JSON.parse(json);
-          if (!data || !data.n || !Array.isArray(data.s)) {
-            throw new Error('Bad format');
-          }
-          const friendId = 'friend_' + data.n.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const importedSets = data.s.map((arr, idx) => {
-            const isV2 = data.v >= 2;
-            const exKey = Object.keys(EXERCISES).includes(isV2 ? arr[0] : arr[1]) ? (isV2 ? arr[0] : arr[1]) : 'pushups';
-            const varKey = isV2 ? (arr[1] || '') : '';
-            return {
-              id: friendId + '_' + (parseInt(arr[3], 10) || 0) + '_' + idx,
-              exercise: exKey,
-              variation: varKey,
-              reps: Math.max(1, parseInt(arr[2], 10) || 1),
-              ts: (parseInt(arr[3], 10) || Math.floor(Date.now() / 1000)) * 1000,
-              verified: arr[4] === 1,
-              flagged: arr[5] === 1,
-              avgPace: Number(arr[6]) || null,
-              mode: EXERCISES[exKey].type === 'timer' ? 'timer' : (arr[4] === 1 ? 'touch' : 'manual')
-            };
-          });
-
-          const existingIdx = state.friends.findIndex(f => f.id === friendId);
-          const targetGroup = state.activeGroup === 'PRIVATE' ? 'DIRECT' : state.activeGroup;
-          state.activeGroup = targetGroup;
-          const existingFriend = existingIdx >= 0 ? state.friends[existingIdx] : null;
-          const mergedGroups = Array.from(new Set([...(existingFriend && Array.isArray(existingFriend.groups) ? existingFriend.groups : []), targetGroup]));
-          const friendObj = {
-            id: friendId,
-            name: String(data.n).slice(0, 20),
-            color: COLORS.some(c => c.id === data.c) ? data.c : 'sky',
-            isDirectFriend: mergedGroups.includes('DIRECT'),
-            groups: mergedGroups,
-            sets: importedSets
-          };
-
-          if (existingIdx >= 0) {
-            state.friends[existingIdx] = friendObj;
-          } else {
-            state.friends.push(friendObj);
-          }
-
-          saveState();
-          renderAll();
-          showToast(`Imported ${friendObj.name} (${importedSets.length} sets)!`);
-          return true;
-        } catch (e) {
-          showToast('Could not read that score code. Check that the full code was copied.', true);
-          return false;
-        }
+      function shareGroup(g) {
+        sendLink(getInviteUrl(g), `Join ${g.name} on RepRival and see if you can beat my scores.`, `Invite link copied for ${g.name}.`);
       }
 
       function copyTextToClipboard(text, successMsg) {
@@ -2453,14 +2349,11 @@
         document.getElementById('iconCounterSound').setAttribute('data-lucide', iconName);
 
         const pill = document.getElementById('cloudStatusPill');
-        const modalBadge = document.getElementById('modalCloudBadge');
         const btnRefresh = document.getElementById('btnRefreshCloud');
         const online = isSupabaseConfigured() && state.cloudConnected;
         // Being online is normal, so only speak up when it isn't
         pill.className = online || !state.syncTried ? 'hidden' : 'text-sm text-warn font-semibold';
         pill.textContent = 'Offline';
-        modalBadge.className = 'text-[13px] font-semibold px-2 py-0.5 rounded-full ' + (online ? 'badge-verified' : 'badge-neutral');
-        modalBadge.textContent = online ? 'Online' : 'Offline';
         btnRefresh.classList.toggle('hidden', !isSupabaseConfigured());
       }
 
@@ -2547,35 +2440,46 @@
         const title = text => `<h1 class="text-[34px] leading-[1.08] display text-main">${text.replace(/(\d+ )?(push|pull|sit)-ups?/g, '<span style="white-space: nowrap">$&</span>')}</h1>`;
         const wire = (bid, fn) => { const b = document.getElementById(bid); if (b) b.addEventListener('click', fn); };
         const start = () => openCounterPage(id);
+        const chips = `<div class="grid grid-cols-3 gap-1.5 mb-5" id="raceChips">${Object.values(EXERCISES).map(x => {
+          const best = computePlayerMetric(state.user, x.id, 'best', false, 'all').score;
+          return `<button type="button" data-race-ex="${x.id}" aria-pressed="${x.id === id}" class="ex-tile ${x.id === id ? 'on' : ''}"><span class="block text-[15px] font-semibold">${x.name}</span><span class="block text-[13px]">${best ? `Best ${isTimed(x.id) ? formatSecondsCompact(best) : best}` : 'Not yet'}</span></button>`;
+        }).join('')}</div>`;
+        const wireChips = () => el.querySelectorAll('[data-race-ex]').forEach(b => b.addEventListener('click', () => {
+          state.raceEx = b.dataset.raceEx;
+          renderRace();
+          renderPush();
+        }));
 
         if (!race) {
           const g = state.groups[0];
-          el.innerHTML = title(g ? `${esc(g.name)} is just you so far` : 'Find someone to race')
+          el.innerHTML = chips + title(g ? `${esc(g.name)} is just you so far` : 'Find someone to race')
             + `<p class="text-base text-sub mt-2">${g ? 'Send the invite link. Their scores show up here as soon as they join.' : 'Start a group for family, friends or work, then send them the link.'}</p>`
-            + button('raceInvite', g ? 'Copy invite link' : 'Start a group') + quiet('raceStart', `Or start ${exName}`);
+            + button('raceInvite', g ? 'Send invite link' : 'Start a group') + quiet('raceStart', `Or start ${exName}`);
           wire('raceInvite', () => {
-            if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
-            else document.getElementById('btnOpenShare').click();
+            if (g) shareGroup(g);
+            else { document.getElementById('btnOpenShare').click(); document.getElementById('btnShowCreate').click(); }
           });
           wire('raceStart', start);
+          wireChips();
           return;
         }
 
         const { me, rival, place, code } = race;
         const friends = code === 'DIRECT';
-        const group = friends ? 'your friends' : esc(getGroupName(code));
-        const chips = `<div class="flex gap-1 overflow-x-auto hide-scrollbar -mx-3.5 px-3.5 mb-4" id="raceChips">${Object.values(EXERCISES)
-          .map(x => `<button type="button" data-race-ex="${x.id}" aria-pressed="${x.id === id}" class="chip ${x.id === id ? 'on' : ''}">${x.name}</button>`).join('')}</div>`;
+        const everyone = code === 'ALL';
+        const group = everyone ? 'everyone' : (friends ? 'your friends' : esc(getGroupName(code)));
+        const inGroup = everyone ? 'overall' : `in ${group}`;
 
         if (!rival) {
           el.innerHTML = chips + (me.score > 0
-            ? title(friends ? `None of your friends has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet` : `Nobody in ${group} has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet`)
+            ? title(friends ? `None of your friends has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet` : `Nobody ${everyone ? '' : `in ${group} `}has answered your ${amount(id, me.score)}${isTimed(id) ? ` ${exName}` : ''} yet`)
               + '<p class="text-base text-sub mt-2">Total from the last 7 days</p>'
-              + button('raceInvite', friends ? 'Copy friend link' : 'Copy invite link') + quiet('raceStart', `Or start ${exName}`)
-            : title(friends ? `No ${exName} from you or your friends this week. Go first.` : `No ${exName} in ${group} this week. Go first.`) + button('raceStart', `Start ${exName}`));
+              + button('raceStart', `Start ${exName}`) + quiet('raceInvite', 'Send an invite link')
+            : title(friends ? `No ${exName} from you or your friends this week. Go first.` : everyone ? `No ${exName} from anyone this week. Go first.` : `No ${exName} in ${group} this week. Go first.`) + button('raceStart', `Start ${exName}`));
           wire('raceInvite', () => {
-            if (friends) copyFriendLink();
-            else { const g = state.groups.find(x => x.code === code); copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`); }
+            if (everyone) document.getElementById('btnOpenShare').click();
+            else if (friends) copyFriendLink();
+            else shareGroup(state.groups.find(x => x.code === code));
           });
         } else {
           const them = esc(shortName(rival.name));
@@ -2583,7 +2487,7 @@
           const at = isTimed(id) ? ` in ${exName}` : '';
           let head;
           if (gap === 0) head = `You and ${them} are tied in ${exName}`;
-          else if (place > 1) head = `You're ${ordinal(place)} in ${group}, ${amount(id, gap)} behind ${them}${at}`;
+          else if (place > 1) head = `You're ${ordinal(place)} ${inGroup}, ${amount(id, gap)} behind ${them}${at}`;
           else head = `You lead ${group} in ${exName}. ${them} is ${isTimed(id) ? amount(id, gap) : gap} behind.`;
           const need = gap + 1;
           const close = need <= (isTimed(id) ? 180 : 60);
@@ -2609,20 +2513,14 @@
           state.lbPeriod = 'week';
           state.lbMetric = 'total';
           state.lbExercise = id;
+          state.lbOpened = true;
           state.lbVariation = 'all';
           state.activeTab = 'leaderboard';
           saveState();
           renderAll();
           window.scrollTo(0, 0);
         });
-        const chipRow = document.getElementById('raceChips');
-        const on = chipRow.querySelector('.on');
-        chipRow.scrollLeft = on.offsetLeft - chipRow.offsetLeft - 60;
-        chipRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-          state.raceEx = b.dataset.raceEx;
-          renderRace();
-          renderPush();
-        }));
+        wireChips();
       }
 
       function renderWeek() {
@@ -2661,7 +2559,9 @@
           if (c.playerId !== state.user.id && c.ts > since) items.push({ ts: c.ts, c, s });
         }));
         items.sort((a, b) => b.ts - a.ts);
-        const show = items.slice(0, 6);
+        const show = items.slice(0, state.feedAll ? 15 : 3);
+        document.getElementById('btnFeedMore').onclick = () => { state.feedAll = true; renderFeed(); if (window.lucide) lucide.createIcons(); };
+        document.getElementById('btnFeedMore').classList.toggle('hidden', state.feedAll || items.length <= 3);
         document.getElementById('feedBlock').classList.toggle('hidden', people.size === 0);
         const what = s => EXERCISES[s.exercise].type === 'timer' ? `held a ${formatSecondsCompact(s.reps)} ${EXERCISES[s.exercise].name.toLowerCase()}` : `did ${s.reps} ${EXERCISES[s.exercise].name.toLowerCase()}`;
         const list = document.getElementById('feedList');
@@ -2701,27 +2601,6 @@
         renderRace();
         renderPush();
         renderWeek();
-        const container = document.getElementById('exerciseSelector');
-        container.innerHTML = Object.values(EXERCISES).map(ex => {
-          const best = computePlayerMetric(state.user, ex.id, 'best', false, 'all').score;
-          const week = computePlayerMetric(state.user, ex.id, 'week', false, 'all').score;
-          const fmt = v => ex.type === 'timer' ? formatSecondsCompact(v) : v;
-          return `
-            <button type="button" data-launch-exercise="${ex.id}" class="ex-launch-btn w-full text-left py-3.5 flex items-center gap-3">
-              <span class="flex-1 min-w-0">
-                <span class="block text-lg font-semibold text-main">${ex.name}</span>
-                <span class="block text-sm text-sub">${week ? `${fmt(week)} this week` : 'None this week'}</span>
-              </span>
-              <span class="text-right">
-                <span class="block text-[30px] leading-none display ${best ? 'text-main' : 'text-dim'}">${best ? fmt(best) : '–'}</span>
-                <span class="text-[13px] text-sub">best</span>
-              </span>
-              <i data-lucide="chevron-right" class="w-5 h-5 text-dim shrink-0"></i>
-            </button>`;
-        }).join('');
-        container.querySelectorAll('.ex-launch-btn').forEach(btn => {
-          btn.addEventListener('click', () => openCounterPage(btn.dataset.launchExercise));
-        });
         renderFeed();
       }
 
@@ -2813,12 +2692,18 @@
         }
       }
 
+      function renderManualBest() {
+        const best = computePlayerMetric(state.user, state.activeExercise, 'best', false, state.activeVariation || 'all').score;
+        document.getElementById('manualBest').textContent = best ? `Your best is ${best}` : 'First one of this kind';
+      }
+
       function renderCounterPage() {
         const ex = EXERCISES[state.activeExercise];
         const isTimer = ex.type === 'timer';
         document.getElementById('counterHeaderTitle').textContent = ex.name;
         document.getElementById('touchModeLabel').textContent = ex.touchLabel;
-        document.getElementById('manualExName').textContent = ex.name;
+        document.getElementById('manualExName').textContent = ex.name.toLowerCase();
+        renderManualBest();
 
         const modeSwitcher = document.getElementById('modeSwitcher');
         const sensorPanel = document.getElementById('sensorPanel');
@@ -2834,19 +2719,26 @@
 
         if (isTimer) {
           modeSwitcher.classList.add('hidden');
+          document.getElementById('btnModeToggle').classList.add('hidden');
           sensorPanel.classList.remove('hidden');
           doneBar.classList.remove('hidden');
           manualPanel.classList.add('hidden');
           motionControls.classList.add('hidden');
           pacerControls.classList.add('hidden');
           padMetaRight.classList.add('hidden');
+          tipText.classList.remove('hidden');
           tipText.textContent = ex.touchTip;
           updateLiveReadout(); // sets the smaller digits a clock needs
           renderStart();
           return;
         }
 
-        modeSwitcher.classList.remove('hidden');
+        const modeBtn = document.getElementById('btnModeToggle');
+        modeBtn.classList.remove('hidden');
+        modeBtn.setAttribute('aria-expanded', String(Boolean(state.modesOpen)));
+        modeSwitcher.classList.toggle('hidden', !state.modesOpen);
+        document.getElementById('modeNow').textContent = { touch: `Counting by ${ex.touchLabel.toLowerCase()}`, pacer: 'Counting with the pacer', motion: 'Counting by phone motion', manual: 'Typing it in' }[state.activeMode];
+        document.getElementById('modeToggleLabel').textContent = state.modesOpen ? 'Close' : (state.activeMode === 'manual' ? 'Count live instead' : 'Change');
         padMetaRight.classList.remove('hidden');
         document.getElementById('padBadgeText').textContent = state.activeMode === 'pacer' ? 'Pacer: Self-Reported' : 'Ready, verified';
 
@@ -2857,11 +2749,11 @@
             : 'mode-btn px-1.5 py-1.5 rounded-lg text-[13px] sm:text-xs font-semibold text-sub hover:text-main transition flex items-center justify-center gap-1 truncate';
         });
 
+        tipText.classList.toggle('hidden', state.activeMode === 'manual');
         if (state.activeMode === 'manual') {
           sensorPanel.classList.add('hidden');
           doneBar.classList.add('hidden');
           manualPanel.classList.remove('hidden');
-          tipText.textContent = ex.manualTip;
         } else {
           sensorPanel.classList.remove('hidden');
           doneBar.classList.remove('hidden');
@@ -3019,30 +2911,28 @@
       }
 
       function renderGroupsModal() {
-        const dfInput = document.getElementById('directFriendLinkInput');
-        if (dfInput) dfInput.value = getDirectFriendUrl() || 'Connect to the internet to get your link';
-
         const dfListEl = document.getElementById('directFriendsManageList');
         if (dfListEl) {
           if (state.directFriends.length === 0) {
-            dfListEl.innerHTML = `<span class="text-[13px] text-dim">No 1-on-1 friends linked yet. Share your link above!</span>`;
+            dfListEl.innerHTML = '';
           } else {
             dfListEl.innerHTML = state.directFriends.map(df => `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full badge-accent text-[13px] font-semibold">
+              <span class="inline-flex items-center rounded-full badge-neutral text-[15px] pl-3">
                 <span>${esc(df.name)}</span>
-                <button type="button" data-unlink-friend="${esc(df.id)}" class="btn-unlink-friend hover:text-rose-400" title="Remove 1-on-1 friend">&times;</button>
+                <button type="button" data-unlink-friend="${esc(df.id)}" class="btn-unlink-friend w-9 h-9 text-lg" aria-label="Remove ${esc(df.name)}">&times;</button>
               </span>
             `).join('');
             dfListEl.querySelectorAll('.btn-unlink-friend').forEach(btn => {
               btn.addEventListener('click', () => {
                 const fid = btn.dataset.unlinkFriend;
+                if (!confirm(`Stop sharing scores with ${(state.directFriends.find(x => x.id === fid) || {}).name}?`)) return;
                 state.directFriends = state.directFriends.filter(x => x.id !== fid);
                 state.cloudPlayers.forEach(p => { if (p.id === fid) p.isDirectFriend = false; });
                 rpc('rr_friend', { p_action: 'unlink', p_value: fid }).catch(e => showToast(errorText(e), true)).finally(() => syncCloud(true));
                 saveState();
                 renderGroupsModal();
                 renderAll();
-                showToast('Removed 1-on-1 friend.');
+                showToast('Removed.');
               });
             });
           }
@@ -3050,35 +2940,24 @@
 
         const box = document.getElementById('myGroupsList');
         if (state.groups.length === 0) {
-          box.innerHTML = `<div class="app-recessed rounded-2xl p-4 text-center text-xs text-sub">You're not in any groups yet — all scores stay private. Create or join a group below!</div>`;
+          box.innerHTML = '';
         } else {
           box.innerHTML = state.groups.map(g => {
-            const isActive = g.code === state.activeGroup;
+            const count = 1 + state.cloudPlayers.filter(p => (p.groups || []).includes(g.code)).length;
             return `
-              <div class="app-recessed rounded-2xl p-3 flex items-center justify-between gap-2" style="${isActive ? 'border: 1px solid var(--brand-primary);' : ''}">
+              <div class="py-3.5 flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-bold text-main truncate">${esc(g.name)}</span>
-                    <span class="text-[13px] font-mono font-bold px-2 py-0.5 rounded-md badge-accent">${g.code}</span>
-                  </div>
-                  <div class="text-[13px] text-sub mt-0.5 truncate">${esc(getInviteUrl(g))}</div>
+                  <div class="text-[17px] font-semibold text-main truncate">${esc(g.name)}</div>
+                  <div class="text-sm text-sub">${count === 1 ? 'Just you' : `${count} people`} <button type="button" data-leave-group="${g.code}" class="btn-leave-group underline ml-2 py-1">Leave</button></div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" data-copy-group="${g.code}" class="btn-copy-group px-2.5 py-1.5 rounded-lg btn-primary text-[13px] font-bold flex items-center gap-1 transition">
-                    <i data-lucide="link" class="w-3 h-3"></i> Invite
-                  </button>
-                  <button type="button" data-leave-group="${g.code}" class="btn-leave-group p-1.5 rounded-lg btn-secondary text-sub hover:text-rose-400 transition" title="Leave group">
-                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              </div>
-            `;
+                <button type="button" data-copy-group="${g.code}" class="btn-copy-group shrink-0 min-h-[44px] px-4 rounded-xl btn-primary font-bold text-[15px]">Send link</button>
+              </div>`;
           }).join('');
 
           box.querySelectorAll('.btn-copy-group').forEach(btn => {
             btn.addEventListener('click', () => {
               const g = state.groups.find(x => x.code === btn.dataset.copyGroup);
-              if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
+              if (g) shareGroup(g);
             });
           });
           box.querySelectorAll('.btn-leave-group').forEach(btn => {
@@ -3098,27 +2977,25 @@
             });
           });
         }
-        document.getElementById('exportCodeInput').value = generateShareCode();
         if (window.lucide) lucide.createIcons();
       }
 
       function renderLeaderboard() {
         const redraw = () => { renderLeaderboard(); if (window.lucide) lucide.createIcons(); };
-        const groupTabsEl = document.getElementById('lbGroupTabs');
-        const tabs = [...state.groups.map(g => ({ code: g.code, label: g.name })), { code: 'DIRECT', label: 'Friends' }, { code: 'PRIVATE', label: 'Only me' }];
-        groupTabsEl.innerHTML = tabs.map(g => `<button type="button" data-lb-group="${esc(g.code)}" class="lb-group-btn chip ${g.code === state.activeGroup ? 'on' : ''}">${esc(g.label)}</button>`).join('');
-        groupTabsEl.querySelectorAll('.lb-group-btn').forEach(btn => btn.addEventListener('click', () => {
-          state.activeGroup = btn.dataset.lbGroup;
+        const groupSelect = document.getElementById('lbGroupSelect');
+        const everyone = state.activeGroup === 'ALL';
+        const tabs = [...(hasEveryone() ? [{ code: 'ALL', label: 'Everyone' }] : []), ...state.groups.map(g => ({ code: g.code, label: g.name })), { code: 'DIRECT', label: 'Friends' }, { code: 'PRIVATE', label: 'Only me' }];
+        groupSelect.innerHTML = tabs.map(g => `<option value="${esc(g.code)}" ${g.code === state.activeGroup ? 'selected' : ''}>${esc(g.label)}</option>`).join('');
+        groupSelect.onchange = () => {
+          state.activeGroup = groupSelect.value;
           saveState();
           redraw();
           syncCloud(true);
-        }));
+        };
 
         const hint = document.getElementById('lbGroupPrivacyHint');
-        const inviteBtn = document.getElementById('btnCopyActiveGroupInvite');
-        inviteBtn.classList.toggle('hidden', state.activeGroup === 'PRIVATE');
-        inviteBtn.textContent = state.activeGroup === 'DIRECT' ? 'Add friend' : 'Invite';
-        hint.textContent = state.activeGroup === 'PRIVATE' ? 'Only you see this, private sets included.'
+        document.getElementById('btnBoardInvite').classList.toggle('hidden', state.activeGroup === 'PRIVATE');
+        hint.textContent = everyone ? 'All your groups and friends together. Only you see this mix.' : state.activeGroup === 'PRIVATE' ? 'Only you see this, private sets included.'
           : (state.activeGroup === 'DIRECT' ? 'Each friend sees you, but not each other or your groups.' : `Only people in ${getGroupName(state.activeGroup)} see these scores.`);
 
         document.querySelectorAll('.lb-period-btn').forEach(btn => btn.classList.toggle('on', btn.dataset.period === state.lbPeriod));
@@ -3159,21 +3036,20 @@
         const totalName = isHoldBoard ? 'Total time' : 'Total reps';
         const exName = exObj.name;
         const varName = state.lbVariation !== 'all' ? `, ${getVariationLabel(state.lbExercise, state.lbVariation).replace(' · ', ' ').toLowerCase()}` : '';
-        document.getElementById('lbTableTitle').textContent = exName + varName;
         document.getElementById('lbTableSub').textContent = (isBest
           ? `${isHoldBoard ? 'Longest single hold' : 'Most reps in one set'}, ${state.lbPeriod === 'best' ? 'ever' : span}`
-          : `${isHoldBoard ? 'All holds' : 'All sets'} added up, ${span}`) + (state.lbVerifiedOnly ? ', verified only' : '');
-        document.getElementById('lbMetricTabs').classList.toggle('hidden', state.lbPeriod === 'best');
-        document.querySelectorAll('.lb-metric-btn').forEach(btn => {
-          btn.textContent = btn.dataset.metric === 'best' ? bestName : totalName;
-          btn.classList.toggle('on', btn.dataset.metric === state.lbMetric);
-        });
+          : `${isHoldBoard ? 'All holds' : 'All sets'} added up, ${span}`) + varName + (state.lbVerifiedOnly ? ', verified only' : '');
+        const metricBtn = document.getElementById('lbMetricToggle');
+        metricBtn.classList.toggle('hidden', state.lbPeriod === 'best');
+        metricBtn.textContent = `Show ${(isBest ? totalName : bestName).toLowerCase()}`;
 
         const listEl = document.getElementById('lbList');
         listEl.innerHTML = rows.map(row => {
           const p = row.player;
           const col = getColorObj(p.color);
           const isYou = p.id === state.user.id;
+          const from = everyone && !isYou
+            ? [...state.groups.filter(g => (p.groups || []).includes(g.code)).map(g => g.name), ...(p.isDirectFriend ? ['Friend'] : [])].join(', ') : '';
           const place = rows.filter(x => x.score > row.score).length + 1;
           const set = row.bestSet;
           let trust = 'No sets yet';
@@ -3208,7 +3084,10 @@
                 <span class="w-6 text-[26px] leading-none display ${place === 1 && row.score > 0 ? 'text-brand' : 'text-dim'}">${row.score > 0 ? place : ''}</span>
                 <span class="w-9 h-9 rounded-lg ${col.bg} ${col.text} font-bold text-sm flex items-center justify-center shrink-0">${esc(getInitials(p.name))}</span>
                 <div class="flex-1 min-w-0">
-                  <div class="text-[17px] font-semibold text-main truncate">${esc(p.name)}${isYou ? ' <span class="font-normal text-sub">(you)</span>' : ''}</div>
+                  <div class="flex flex-wrap items-baseline gap-x-2 min-w-0">
+                    <span class="text-[17px] font-semibold text-main truncate max-w-full">${esc(p.name)}${isYou ? ' <span class="font-normal text-sub">(you)</span>' : ''}</span>
+                    ${from ? `<span class="lb-from text-sm text-accent truncate max-w-full">${esc(from)}</span>` : ''}
+                  </div>
                   <div class="text-sm text-sub truncate">${trust}</div>
                 </div>
                 <div class="lb-score text-[34px] leading-none display ${row.score > 0 ? 'text-main' : 'text-dim'}">${row.score > 0 ? fmtScore(row.score) : '–'}</div>
@@ -3227,8 +3106,8 @@
         const alone = rows.length === 1 && state.activeGroup !== 'PRIVATE';
         document.getElementById('inviteHint').classList.toggle('hidden', !alone);
         document.getElementById('inviteHintText').textContent = state.activeGroup === 'DIRECT'
-          ? 'Just you so far. Tap Add friend to copy your link, or the plus to start a group.'
-          : 'Just you so far. Tap Invite to copy the link for this group.';
+          ? 'Just you so far. Send someone your link and the race is on.'
+          : 'Just you so far. Send someone the link and the race is on.';
       }
 
       function renderHistoryAndStats() {
@@ -3422,6 +3301,11 @@
         document.querySelectorAll('[data-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.activeTab = btn.dataset.tab;
+            window.scrollTo(0, 0);
+            if (state.activeTab === 'leaderboard' && !state.lbOpened) {
+              state.lbOpened = true;
+              state.lbExercise = raceExercise(); // start on the race you were just looking at
+            }
             renderTabs();
             if (state.activeTab === 'leaderboard') {
               renderLeaderboard();
@@ -3453,6 +3337,10 @@
             cancelCountdown();
             if (session.reps === 0) session.armed = false;
             state.activeMode = btn.dataset.mode;
+            // Typing in one set shouldn't change how push-ups normally open
+            if (state.activeMode !== 'manual' || EXERCISES[state.activeExercise].defaultMode === 'manual') state.modeByEx[state.activeExercise] = state.activeMode;
+            state.modesOpen = false;
+            saveState();
             renderCounterPage();
             if (window.lucide) lucide.createIcons();
           });
@@ -3527,6 +3415,15 @@
         });
 
         document.getElementById('btnSaveManual').addEventListener('click', saveManualSet);
+        document.querySelectorAll('.manual-step').forEach(btn => btn.addEventListener('click', () => {
+          const input = document.getElementById('manualReps');
+          input.value = Math.min(500, Math.max(0, (parseInt(input.value, 10) || 0) + Number(btn.dataset.step))) || '';
+        }));
+        document.getElementById('btnModeToggle').addEventListener('click', () => {
+          state.modesOpen = !state.modesOpen;
+          renderCounterPage();
+          if (window.lucide) lucide.createIcons();
+        });
 
         document.getElementById('debounceSelect').addEventListener('change', (e) => {
           state.debounceMs = parseInt(e.target.value, 10) || 550;
@@ -3563,12 +3460,10 @@
           });
         });
 
-        document.querySelectorAll('.lb-metric-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.lbMetric = btn.dataset.metric;
-            renderLeaderboard();
-            if (window.lucide) lucide.createIcons();
-          });
+        document.getElementById('lbMetricToggle').addEventListener('click', () => {
+          state.lbMetric = state.lbMetric === 'best' ? 'total' : 'best';
+          renderLeaderboard();
+          if (window.lucide) lucide.createIcons();
         });
 
         document.getElementById('btnLbFilter').addEventListener('click', () => {
@@ -3598,16 +3493,24 @@
         }
 
         const modalShare = document.getElementById('modalShare');
+        const showInviteRow = which => [['createRow', 'btnShowCreate', 'newGroupNameInput'], ['joinRow', 'btnShowJoin', 'joinGroupCodeInput']].forEach(([row, btn, input]) => {
+          const open = row === which;
+          document.getElementById(row).classList.toggle('hidden', !open);
+          document.getElementById(btn).setAttribute('aria-expanded', String(open));
+          if (open) { document.getElementById(input).focus(); document.getElementById(row).scrollIntoView({ block: 'nearest' }); }
+        });
+        document.getElementById('btnShowCreate').addEventListener('click', () => showInviteRow('createRow'));
+        document.getElementById('btnShowJoin').addEventListener('click', () => showInviteRow('joinRow'));
         const openGroupsModal = () => {
           renderGroupsModal();
           document.getElementById('newGroupNameInput').value = '';
           document.getElementById('joinGroupCodeInput').value = '';
-          document.getElementById('importCodeInput').value = '';
+          showInviteRow('');
           modalShare.classList.remove('hidden');
           if (window.lucide) lucide.createIcons();
         };
         document.getElementById('btnOpenShare').addEventListener('click', openGroupsModal);
-        document.getElementById('btnAddGroupQuick').addEventListener('click', openGroupsModal);
+        document.getElementById('btnBoardInvite').addEventListener('click', openGroupsModal);
         document.getElementById('btnCloseShare').addEventListener('click', () => {
           modalShare.classList.add('hidden');
         });
@@ -3617,15 +3520,6 @@
 
         document.getElementById('btnCopyDirectFriendLink').addEventListener('click', () => {
           copyFriendLink();
-        });
-
-        document.getElementById('btnCopyActiveGroupInvite').addEventListener('click', () => {
-          if (state.activeGroup === 'DIRECT') {
-            copyFriendLink();
-            return;
-          }
-          const g = state.groups.find(x => x.code === state.activeGroup);
-          if (g) copyTextToClipboard(getInviteUrl(g), `Invite link copied for ${g.name}!`);
         });
 
         document.getElementById('btnCreateGroup').addEventListener('click', async () => {
@@ -3647,7 +3541,8 @@
             saveState();
             renderGroupsModal();
             renderAll();
-            showToast(`Created "${g.name}"! Copy its Invite link to add friends.`);
+            showInviteRow('');
+            showToast(`${g.name} is ready. Send its link to add people.`);
           } catch (e) {
             showToast(errorText(e), true);
           }
@@ -3661,21 +3556,9 @@
           const got = await acceptInvite(invite);
           if (!got) return;
           input.value = '';
+          showInviteRow('');
           renderGroupsModal();
           showToast(invite.type === 'friend' ? `Linked with ${got.name}!` : `Joined ${got.name}!`);
-        });
-
-        document.getElementById('btnCopyCode').addEventListener('click', () => {
-          copyTextToClipboard(document.getElementById('exportCodeInput').value, 'Score code copied!');
-        });
-
-        document.getElementById('btnImportCode').addEventListener('click', () => {
-          const code = document.getElementById('importCodeInput').value;
-          if (importFriendCode(code)) {
-            modalShare.classList.add('hidden');
-            state.activeTab = 'leaderboard';
-            renderAll();
-          }
         });
 
         const modalComments = document.getElementById('modalComments');
@@ -3767,6 +3650,24 @@
         });
       }
 
+      // A tapped notification points at a set (likes and comments) or an exercise (someone passed you)
+      async function openTarget(text) {
+        const m = String(text || '').match(/(set|race)=([\w-]+)/);
+        if (!m || state.counterOpen || !hasName()) return;
+        if (m[1] === 'race') {
+          if (EXERCISES[m[2]]) state.raceEx = m[2];
+          state.activeTab = 'workout';
+          renderAll();
+          window.scrollTo(0, 0);
+          return;
+        }
+        await syncCloud(true);
+        const owner = [state.user, ...state.cloudPlayers].find(p => (p.sets || []).some(x => x.id === m[2]));
+        if (!owner) return;
+        const set = owner.sets.find(x => x.id === m[2]);
+        openCommentsModal({ setId: set.id, playerName: owner.name, scoreLabel: isTimed(set.exercise) ? `${amount(set.exercise, set.reps)} ${EXERCISES[set.exercise].name.toLowerCase()}` : amount(set.exercise, set.reps), metaLabel: timeAgo(set.ts) });
+      }
+
       async function handlePendingInvite() {
         if (!state.pendingInvite) return;
         if (!hasName()) { showWelcome(); return; }
@@ -3854,8 +3755,13 @@
       saveState();
       renderAll();
       if (!hasName()) showWelcome();
-      (state.pendingInvite ? handlePendingInvite() : syncCloud(true)).then(refreshPush);
-      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => { if (!state.counterOpen) syncCloud(true); });
+      const startAt = location.hash;
+      if (/(set|race)=/.test(startAt)) history.replaceState(null, '', location.pathname);
+      (state.pendingInvite ? handlePendingInvite() : syncCloud(true)).then(() => { refreshPush(); openTarget(startAt); });
+      if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data && e.data.open) openTarget(e.data.open);
+        else if (!state.counterOpen) syncCloud(true);
+      });
       window.addEventListener('hashchange', () => { if (readInviteFromUrl()) handlePendingInvite(); });
       const refresh = () => { if (state.pendingInvite) handlePendingInvite(); else syncCloud(true); };
       window.addEventListener('online', refresh);
