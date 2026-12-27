@@ -292,8 +292,8 @@ begin
 
   for r in select v.id from reprival.visible(v_actor) as v(id) where v.id <> v_actor
       and exists (select 1 from reprival.push_subs p where p.player_id = v.id)
-      and not exists (select 1 from reprival.notices x where x.player_id = v.id and x.actor_id = v_actor and x.created_at > now() - interval '30 minutes')
-      and (select count(*) from reprival.notices x where x.player_id = v.id and x.actor_id is not null and x.created_at > now() - interval '1 day') < 6
+      and not exists (select 1 from reprival.notices x where x.player_id = v.id and x.actor_id = v_actor and x.kind = 'pass' and x.created_at > now() - interval '30 minutes')
+      and (select count(*) from reprival.notices x where x.player_id = v.id and x.actor_id is not null and x.kind = 'pass' and x.created_at > now() - interval '1 day') < 6
   loop
     -- Passed for the week in one of the exercises just done?
     select w.exercise, w.total, w.theirs into b from (
@@ -394,3 +394,50 @@ revoke all on all functions in schema reprival from public, anon, authenticated;
 revoke all on function public.rr_push(text,text,text,text,text,text), public.rr_push_key(text,jsonb), public.rr_push_claim(), public.rr_push_drop(text) from public, anon, authenticated;
 grant execute on function public.rr_push(text,text,text,text,text,text) to anon;
 grant execute on function public.rr_push_key(text,jsonb), public.rr_push_claim(), public.rr_push_drop(text) to service_role;
+
+-- ---------- likes and comments ----------
+alter table reprival.notices add column kind text not null default 'pass', add column ref text;
+
+create function reprival.set_label(p_exercise text, p_reps bigint) returns text
+language sql immutable set search_path = '' as $$
+  select reprival.score_text(p_exercise, p_reps) || ' ' ||
+    case when p_reps = 1 and p_exercise not in ('plank', 'wallsit') then rtrim(reprival.exercise_name(p_exercise), 's') else reprival.exercise_name(p_exercise) end
+$$;
+
+create function reprival.after_social() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare s record; v_name text; v_kind text := case tg_table_name when 'likes' then 'like' else 'comment' end; v_ref text; v_count int;
+begin
+  select * into s from reprival.sets where id = new.set_id;
+  select split_part(trim(name), ' ', 1) into v_name from reprival.players where id = new.player_id;
+  v_ref := new.set_id;
+
+  if v_kind = 'like' and s.player_id = new.player_id then return null; end if;
+  -- A comment on someone's set tells the owner. A comment on your own set tells the people already
+  -- talking there. Nobody is ever told about something they did themselves.
+  insert into reprival.notices (player_id, actor_id, kind, ref, title, body)
+  select t.id, new.player_id, v_kind, v_ref,
+    v_name || case when v_kind = 'like' then ' liked your ' when t.id = s.player_id then ' commented on your ' else ' replied on their ' end
+      || reprival.set_label(s.exercise, s.reps),
+    case when v_kind = 'like' then 'You got a heart. Open RepRival to see it.' else to_jsonb(new) ->> 'body' end
+  from (
+    select s.player_id as id where s.player_id <> new.player_id
+    union
+    select c.player_id from reprival.comments c where v_kind = 'comment' and s.player_id = new.player_id
+      and c.set_id = new.set_id and c.player_id <> new.player_id and c.player_id in (select reprival.visible(s.player_id))
+  ) t
+  where exists (select 1 from reprival.push_subs p where p.player_id = t.id)
+    -- tapping the heart on and off only counts once
+    and not (v_kind = 'like' and exists (select 1 from reprival.notices x where x.kind = 'like' and x.ref = v_ref and x.player_id = t.id and x.actor_id = new.player_id))
+    and (select count(*) from reprival.notices x where x.kind <> 'pass' and x.player_id = t.id and x.actor_id = new.player_id and x.created_at > now() - interval '10 minutes') < 4
+    and (select count(*) from reprival.notices x where x.kind <> 'pass' and x.player_id = t.id and x.created_at > now() - interval '1 day') < 25;
+  get diagnostics v_count = row_count;
+  if v_count > 0 then perform reprival.wake_sender(); end if;
+  return null;
+exception when others then
+  raise warning 'reprival social notice failed: %', sqlerrm;
+  return null;
+end $$;
+create trigger after_like after insert on reprival.likes for each row execute function reprival.after_social();
+create trigger after_comment after insert on reprival.comments for each row execute function reprival.after_social();
+revoke all on function reprival.set_label(text, bigint), reprival.after_social() from public, anon, authenticated;
